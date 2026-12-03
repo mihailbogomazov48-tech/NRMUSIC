@@ -1,0 +1,131 @@
+using System;
+using System.Collections.ObjectModel;
+using System.Linq;
+using System.Windows.Input;
+using NRMusic.Services;
+
+namespace NRMusic.ViewModels;
+
+public sealed class OnlineItemViewModel
+{
+    public OnlineItemViewModel(OnlineRelease release, Action<OnlineRelease> download)
+    {
+        Title = release.Title.Length > 0 ? release.Title : release.Id;
+        Details = $"{release.Creator}  •  {release.License}";
+        DownloadCommand = new RelayCommand(() => download(release));
+    }
+    public string Title { get; }
+    public string Details { get; }
+    public ICommand DownloadCommand { get; }
+}
+
+/// Тексты песен и скачивание музыки.
+public sealed partial class MainViewModel
+{
+    // ---------- Тексты ----------
+    private bool _showLyrics, _isOffline;
+    public bool ShowLyrics
+    {
+        get => _showLyrics;
+        private set { if (Set(ref _showLyrics, value) && value) ShowDownloads = false; }
+    }
+    public bool IsOffline { get => _isOffline; private set => Set(ref _isOffline, value); }
+
+    private string _lyrics = "", _lyricsMessage = "", _lyricsArtist = "", _lyricsTitle = "";
+    public string Lyrics { get => _lyrics; set => Set(ref _lyrics, value ?? ""); }
+    public string LyricsMessage { get => _lyricsMessage; private set => Set(ref _lyricsMessage, value); }
+    public string LyricsArtist { get => _lyricsArtist; set => Set(ref _lyricsArtist, value ?? ""); }
+    public string LyricsTitle { get => _lyricsTitle; set => Set(ref _lyricsTitle, value ?? ""); }
+
+    private TrackViewModel? _lyricsTrack;
+    private int _lyricsRequest;
+
+    private ICommand? _searchLyrics, _saveLyrics;
+    public ICommand SearchLyricsCommand => _searchLyrics ??= new RelayCommand(() => FetchLyrics(ignoreCache: true));
+    public ICommand SaveLyricsCommand => _saveLyrics ??= new RelayCommand(async () =>
+    {
+        if (_lyricsTrack is null || string.IsNullOrWhiteSpace(Lyrics)) return;
+        LyricsMessage = await LyricsService.SaveAsync(_lyricsTrack.FilePath, Lyrics)
+            ? "Текст сохранён и доступен без интернета." : "Не удалось сохранить текст.";
+    });
+
+    private void LoadLyrics()
+    {
+        _lyricsTrack = CurrentTrack;
+        Lyrics = "";
+        if (_lyricsTrack is null) { _lyricsRequest++; LyricsMessage = "Включите трек, чтобы увидеть текст."; return; }
+        (LyricsArtist, LyricsTitle) = LyricsService.Guess(_lyricsTrack.Artist, _lyricsTrack.Title);
+        FetchLyrics(ignoreCache: false);
+    }
+
+    private async void FetchLyrics(bool ignoreCache)
+    {
+        var track = _lyricsTrack;
+        if (track is null) return;
+        int request = ++_lyricsRequest;
+        IsOffline = false;
+        LyricsMessage = "Ищу текст…";
+        var result = await LyricsService.GetAsync(track.FilePath, LyricsArtist.Trim(), LyricsTitle.Trim(),
+                                                  track.Duration.TotalSeconds, ignoreCache);
+        if (request != _lyricsRequest) return;
+        IsOffline = result.Status == LyricsStatus.Offline;
+        if (result.Status == LyricsStatus.Found) Lyrics = result.Text;
+        LyricsMessage = result.Status switch
+        {
+            LyricsStatus.Found => result.Source,
+            LyricsStatus.NotFound => "Не найдено. Исправьте исполнителя и название или вставьте свой текст и нажмите «Сохранить».",
+            LyricsStatus.Offline => "Подключитесь к интернету, чтобы загрузить текст песни.",
+            _ => "Сервис текстов сейчас недоступен. Попробуйте позже."
+        };
+    }
+
+    // ---------- Скачивание ----------
+    public ObservableCollection<OnlineItemViewModel> OnlineResults { get; } = new();
+
+    private bool _showDownloads, _busy;
+    public bool ShowDownloads
+    {
+        get => _showDownloads;
+        private set { if (Set(ref _showDownloads, value) && value) ShowLyrics = false; }
+    }
+    public bool IsBusy { get => _busy; private set => Set(ref _busy, value); }
+
+    private string _onlineQuery = "", _onlineMessage = "Поиск музыки с открытой лицензией Creative Commons.";
+    public string OnlineQuery { get => _onlineQuery; set => Set(ref _onlineQuery, value ?? ""); }
+    public string OnlineMessage { get => _onlineMessage; private set => Set(ref _onlineMessage, value); }
+
+    private ICommand? _toggleDownloads, _searchOnline;
+    public ICommand DownloadsCommand => _toggleDownloads ??= new RelayCommand(() => ShowDownloads = !ShowDownloads);
+    public ICommand SearchOnlineCommand => _searchOnline ??= new RelayCommand(async () =>
+    {
+        if (IsBusy || string.IsNullOrWhiteSpace(OnlineQuery)) return;
+        IsBusy = true;
+        OnlineMessage = "Ищу…";
+        try
+        {
+            var found = await DownloadService.SearchAsync(OnlineQuery);
+            OnlineResults.Clear();
+            foreach (var r in found) OnlineResults.Add(new OnlineItemViewModel(r, Download));
+            OnlineMessage = found.Count == 0 ? "Ничего не найдено." : $"Найдено: {found.Count}";
+        }
+        catch (Exception) { OnlineMessage = "Не получилось. Проверьте подключение к интернету."; }
+        finally { IsBusy = false; }
+    });
+
+    private async void Download(OnlineRelease release)
+    {
+        if (IsBusy) { OnlineMessage = "Дождитесь окончания текущей загрузки."; return; }
+        IsBusy = true;
+        try
+        {
+            var tracks = await DownloadService.DownloadAsync(release, new Progress<string>(m => { if (IsBusy) OnlineMessage = m; }));
+            foreach (var d in tracks.Where(d => _library.All(t => t.FilePath != d.Path)))
+                _library.Add(Create(d));
+            Refresh();
+            Save();
+            IsBusy = false;
+            OnlineMessage = tracks.Count == 0 ? "В этом релизе нет MP3." : $"Готово: {tracks.Count}. Треки в разделе «Все треки».";
+        }
+        catch (Exception) { IsBusy = false; OnlineMessage = "Загрузка не удалась. Проверьте интернет и свободное место."; }
+    }
+}
