@@ -12,10 +12,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - rid: win-arm64
-            os: windows-latest
-          - rid: linux-arm64
-            os: ubuntu-latest
+          - { rid: win-x64,     os: windows-latest, vlcx64: true,  vlcarm: false }
+          - { rid: win-arm64,   os: windows-latest, vlcx64: false, vlcarm: true }
+          - { rid: linux-x64,   os: ubuntu-latest,  vlcx64: false, vlcarm: false }
+          - { rid: linux-arm64, os: ubuntu-latest,  vlcx64: false, vlcarm: false }
     runs-on: ${{ matrix.os }}
 
     steps:
@@ -25,10 +25,6 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      - name: Switch project to .NET 10
-        shell: bash
-        run: sed -i 's/net8\.0/net10.0/' NRMusic.csproj
-
       - name: Publish
         shell: bash
         run: >
@@ -36,27 +32,28 @@ jobs:
           -c Release
           -r ${{ matrix.rid }}
           --self-contained true
-          -p:VlcWindowsX64Enabled=false
           -p:VlcWindowsX86Enabled=false
+          -p:VlcWindowsX64Enabled=${{ matrix.vlcx64 }}
+          -p:VlcWindowsArm64Enabled=${{ matrix.vlcarm }}
           -o publish
 
-      - name: Check VLC for Windows ARM64
-        if: matrix.rid == 'win-arm64'
+      - name: Check VLC for Windows
+        if: startsWith(matrix.rid, 'win-')
         shell: bash
-        run: test -f publish/libvlc/win-arm64/libvlc.dll
+        run: test -f publish/libvlc/${{ matrix.rid }}/libvlc.dll
 
       - name: Pack Linux build
-        if: matrix.rid == 'linux-arm64'
-        run: tar -czf NRMusic-linux-arm64.tar.gz -C publish .
+        if: startsWith(matrix.rid, 'linux-')
+        run: tar -czf NRMusic-${{ matrix.rid }}.tar.gz -C publish .
 
       - uses: actions/upload-artifact@v6
-        if: matrix.rid == 'win-arm64'
+        if: startsWith(matrix.rid, 'win-')
         with:
-          name: NRMusic-win-arm64
+          name: NRMusic-${{ matrix.rid }}
           path: publish/
 
       - uses: actions/upload-artifact@v6
-        if: matrix.rid == 'linux-arm64'
+        if: startsWith(matrix.rid, 'linux-')
         with:
-          name: NRMusic-linux-arm64
-          path: NRMusic-linux-arm64.tar.gz
+          name: NRMusic-${{ matrix.rid }}
+          path: NRMusic-${{ matrix.rid }}.tar.gz
