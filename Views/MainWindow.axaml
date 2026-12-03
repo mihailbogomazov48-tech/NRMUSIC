@@ -36,16 +36,24 @@
           </Button>
         </Grid>
 
-        <ListBox Grid.Row="1" Classes="nav" Margin="0,16,0,0" ItemsSource="{Binding Sections}" SelectedItem="{Binding SelectedSection}">
-          <ListBox.ItemTemplate>
-            <DataTemplate x:DataType="vm:SectionViewModel">
-              <StackPanel Orientation="Horizontal" Spacing="12">
-                <PathIcon Data="{Binding Icon}"/>
-                <TextBlock Classes="title" Text="{Binding Name}"/>
-              </StackPanel>
-            </DataTemplate>
-          </ListBox.ItemTemplate>
-        </ListBox>
+        <StackPanel Grid.Row="1" Margin="0,16,0,0" Spacing="2">
+          <ListBox Classes="nav" ItemsSource="{Binding Sections}" SelectedItem="{Binding SelectedSection}">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:SectionViewModel">
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                  <PathIcon Data="{Binding Icon}"/>
+                  <TextBlock Classes="title" Text="{Binding Name}"/>
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <Button Classes="m3" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="16,0"
+                  Content="Очередь" Click="OnQueueClick"/>
+          <Button Classes="m3" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="16,0"
+                  Content="Недавние" Click="OnRecentClick"/>
+          <Button Classes="m3" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="16,0"
+                  Content="Настройки" Click="OnSettingsClick"/>
+        </StackPanel>
 
         <Border Grid.Row="2" Height="1" Margin="12,12" Background="{DynamicResource OutlineVariantBrush}"/>
         <TextBlock Grid.Row="3" Classes="sub" Margin="12,0,0,6" Text="Плейлисты"/>
@@ -267,6 +275,7 @@
 
         <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Spacing="10">
           <Button Classes="m3 tonal" Content="Текст" Padding="14,0" Command="{Binding LyricsCommand}"/>
+          <Button Classes="m3 tonal" Content="Большой текст" Padding="14,0" IsEnabled="{Binding HasTrack}" Click="OnBigLyricsClick"/>
           <PathIcon Data="{StaticResource IconVolume}" Foreground="{DynamicResource OnSurfaceVariantBrush}"/>
           <c:SeekBar Width="100" Maximum="100" Value="{Binding Volume}" VerticalAlignment="Center"
                      Fill="{DynamicResource PrimaryBrush}" TrackBrush="{DynamicResource SecondaryContainerBrush}"/>

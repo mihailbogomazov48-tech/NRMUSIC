@@ -4,7 +4,7 @@ using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
-using Avalonia.Layout;
+using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using NRMusic.Controls;
@@ -58,7 +58,6 @@ public partial class MainWindow : Window
         if (Content is Grid root)
         {
             Grid.SetRowSpan(_snow, 2); Grid.SetColumnSpan(_snow, 2); _snow.SetValue(Panel.ZIndexProperty, 20); root.Children.Add(_snow);
-            AddQuickActions(root);
         }
         _listeningTimer.Tick += (_, _) => RecordListeningSecond();
         _listeningTimer.Start();
@@ -66,24 +65,16 @@ public partial class MainWindow : Window
         UpdateAccent();
     }
 
-    private void AddQuickActions(Grid root)
+    private void OnQueueClick(object? sender, RoutedEventArgs e) => new QueueWindow(_vm).Show(this);
+
+    private void OnRecentClick(object? sender, RoutedEventArgs e) => new RecentWindow(_vm).Show(this);
+
+    private void OnSettingsClick(object? sender, RoutedEventArgs e) => OpenSettings();
+
+    private void OnBigLyricsClick(object? sender, RoutedEventArgs e)
     {
-        var bar = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 14, 28, 0) };
-        var queue = new Button { Content = "Очередь", MinHeight = 32 };
-        queue.Click += (_, _) => new QueueWindow(_vm).Show(this);
-        var recent = new Button { Content = "Недавние", MinHeight = 32 };
-        recent.Click += (_, _) => new RecentWindow(_vm).Show(this);
-        var lyrics = new Button { Content = "Большой текст", MinHeight = 32 };
-        lyrics.Click += (_, _) =>
-        {
-            if (_vm.CurrentTrack is null) return;
-            var window = new LyricsWindow(_vm.CurrentTrack.Title, _vm.CurrentTrack.Artist, _vm.Lyrics);
-            window.Show(this);
-        };
-        var settings = new Button { Content = "Настройки", MinHeight = 32 };
-        settings.Click += (_, _) => OpenSettings();
-        bar.Children.Add(queue); bar.Children.Add(recent); bar.Children.Add(lyrics); bar.Children.Add(settings);
-        bar.SetValue(Panel.ZIndexProperty, 25); root.Children.Add(bar);
+        if (_vm.CurrentTrack is null) return;
+        new LyricsWindow(_vm.CurrentTrack.Title, _vm.CurrentTrack.Artist, _vm.Lyrics).Show(this);
     }
 
     private void OpenSettings()
