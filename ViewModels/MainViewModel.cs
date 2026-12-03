@@ -72,12 +72,12 @@ public sealed partial class MainViewModel : ObservableObject
             if (folder is null) return;
             var options = new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true };
             Status = "Добавляю треки…";
-            var known = _library.Select(t => t.FilePath).ToHashSet();
+            var known = _library.Select(t => t.FilePath).ToHashSet(StringComparer.OrdinalIgnoreCase);
             var found = await Task.Run(() => Directory.EnumerateFiles(folder, "*", options)
                 .Where(f => AudioExtensions.Contains(Path.GetExtension(f).ToLowerInvariant()) && !known.Contains(f))
                 .Select(TagReader.Read)
                 .ToList());
-            foreach (var d in found.Where(d => _library.All(t => t.FilePath != d.Path)))
+            foreach (var d in found.Where(d => _library.All(t => !string.Equals(t.FilePath, d.Path, StringComparison.OrdinalIgnoreCase))))
                 _library.Add(Create(d));
             Status = $"Добавлено треков: {found.Count}";
             Refresh();
@@ -134,7 +134,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         _player.TimeChanged += seconds =>
         {
-            _position = seconds;   // мимо сеттера, чтобы не вызвать перемотку
+            _position = seconds;
             Raise(nameof(Position));
             Raise(nameof(PositionText));
         };
@@ -204,6 +204,8 @@ public sealed partial class MainViewModel : ObservableObject
         _player = null;
     }
 
+    public void SetExternalStatus(string message) => Status = message;
+
     private string? _avatarPath;
     private bool LoadAvatar(string path, bool copy)
     {
@@ -226,11 +228,9 @@ public sealed partial class MainViewModel : ObservableObject
 
     private bool _needsRegistration;
     public bool NeedsRegistration { get => _needsRegistration; private set => Set(ref _needsRegistration, value); }
-
     private string? _gender;
     public string? Gender { get => _gender; set { if (Set(ref _gender, value)) Raise(nameof(CanRegister)); } }
     public bool CanRegister => !string.IsNullOrWhiteSpace(UserName) && !string.IsNullOrEmpty(Gender);
-
     private string _status = "";
     public string Status { get => _status; private set => Set(ref _status, value); }
 
@@ -253,36 +253,28 @@ public sealed partial class MainViewModel : ObservableObject
             var image = await Pick(PickImage);
             if (image is not null && SetCopiedCover(t, image)) { Raise(nameof(AccentSource)); Save(); }
         });
-        // Трек добавляется в последний открытый плейлист.
         t.AddToPlaylistCommand = new RelayCommand(() =>
         {
             var p = SelectedPlaylist ?? _lastPlaylist;
             if (p is not null && !p.Tracks.Contains(t)) { p.Tracks.Add(t); Refresh(); Save(); }
         });
+        t.AddToQueueCommand = new RelayCommand(() => AddToQueue(t));
+        t.PlayCommand = new RelayCommand(() => PlayTrack(t));
         return t;
     }
 
     private Bitmap? _avatar;
     public Bitmap? Avatar { get => _avatar; set => Set(ref _avatar, value); }
-
     private string _userName = "";
     public string UserName { get => _userName; set { if (Set(ref _userName, value ?? "")) Raise(nameof(CanRegister)); } }
-
     private string _search = "";
     public string SearchText { get => _search; set { if (Set(ref _search, value ?? "")) Refresh(); } }
-
     private SectionViewModel? _selectedSection;
     public SectionViewModel? SelectedSection
     {
         get => _selectedSection;
-        set
-        {
-            if (!Set(ref _selectedSection, value) || value is null) return;
-            SelectedPlaylist = null;
-            Refresh();
-        }
+        set { if (!Set(ref _selectedSection, value) || value is null) return; SelectedPlaylist = null; Refresh(); }
     }
-
     private PlaylistViewModel? _selectedPlaylist, _lastPlaylist;
     public PlaylistViewModel? SelectedPlaylist
     {
@@ -295,42 +287,30 @@ public sealed partial class MainViewModel : ObservableObject
             Raise(nameof(AccentSource));
         }
     }
-
     public string Header => SelectedPlaylist?.Name ?? SelectedSection?.Name ?? "Все треки";
     public string TrackCountText => $"Треков: {VisibleTracks.Count}";
     public string? AccentSource => SelectedPlaylist?.CoverPath ?? CurrentTrack?.CoverPath;
-
     private TrackViewModel? _selectedTrack;
     public TrackViewModel? SelectedTrack { get => _selectedTrack; set => Set(ref _selectedTrack, value); }
-
     private TrackViewModel? _current;
     public TrackViewModel? CurrentTrack { get => _current; private set => Set(ref _current, value); }
     public bool HasTrack => CurrentTrack is not null;
-
     public bool IsCurrentLiked
     {
         get => CurrentTrack?.IsLiked ?? false;
         set { if (CurrentTrack is null) return; CurrentTrack.IsLiked = value; Raise(nameof(IsCurrentLiked)); Refresh(); Save(); }
     }
-
     private bool _playing;
     public bool IsPlaying { get => _playing; set { if (Set(ref _playing, value)) Raise(nameof(PlayIcon)); } }
     public Geometry PlayIcon => Icon(IsPlaying ? "IconPause" : "IconPlay");
-
     private bool _shuffle, _repeat;
     public bool IsShuffle { get => _shuffle; set => Set(ref _shuffle, value); }
     public bool IsRepeat { get => _repeat; set => Set(ref _repeat, value); }
-
     private double _position, _volume = 70;
     public double Position
     {
         get => _position;
-        set
-        {
-            if (Math.Abs(value - _position) < 0.5 || !Set(ref _position, value)) return;
-            Raise(nameof(PositionText));
-            _player?.Seek(value);
-        }
+        set { if (Math.Abs(value - _position) < 0.5 || !Set(ref _position, value)) return; Raise(nameof(PositionText)); _player?.Seek(value); }
     }
     public double Duration => Math.Max(1, CurrentTrack?.Duration.TotalSeconds ?? 1);
     public string PositionText => TimeSpan.FromSeconds(Position).ToString(@"m\:ss");
@@ -341,6 +321,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         if (track is null) return;
         if (!keepQueue) _queue = VisibleTracks.ToList();
+        if (!_queue.Contains(track)) _queue.Add(track);
         CurrentTrack = track;
         _position = 0;
         _ended = false;
@@ -348,8 +329,7 @@ public sealed partial class MainViewModel : ObservableObject
         IsPlaying = ok;
         _ended = !ok;
         Status = ok ? "" : _player is null ? "Плеер LibVLC не запущен" : "Файл не найден или не открывается";
-        foreach (var n in new[] { nameof(Position), nameof(PositionText), nameof(HasTrack), nameof(IsCurrentLiked), nameof(Duration), nameof(DurationText), nameof(AccentSource) })
-            Raise(n);
+        foreach (var n in new[] { nameof(Position), nameof(PositionText), nameof(HasTrack), nameof(IsCurrentLiked), nameof(Duration), nameof(DurationText), nameof(AccentSource) }) Raise(n);
         if (ShowLyrics) LoadLyrics();
     }
 
@@ -358,9 +338,7 @@ public sealed partial class MainViewModel : ObservableObject
         if (_queue.Count == 0) _queue = VisibleTracks.ToList();
         if (_queue.Count == 0) return;
         int i = CurrentTrack is null ? -1 : _queue.IndexOf(CurrentTrack);
-        int next = IsShuffle ? Random.Shared.Next(_queue.Count)
-                 : i < 0 ? 0
-                 : (i + direction + _queue.Count) % _queue.Count;
+        int next = IsShuffle ? Random.Shared.Next(_queue.Count) : i < 0 ? 0 : (i + direction + _queue.Count) % _queue.Count;
         SelectedTrack = _queue[next];
         Start(_queue[next], keepQueue: true);
     }

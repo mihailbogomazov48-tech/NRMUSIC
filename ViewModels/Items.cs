@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Windows.Input;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
@@ -24,7 +23,7 @@ public abstract class CoverItem : ObservableObject
             Cover = bitmap;
             return true;
         }
-        catch (Exception) { return false; } // повреждённый или неподдерживаемый файл
+        catch (Exception) { return false; }
     }
 }
 
@@ -32,7 +31,7 @@ public sealed class PlaylistViewModel : CoverItem
 {
     public PlaylistViewModel(string name) => Name = name;
     public string Name { get; }
-    public List<TrackViewModel> Tracks { get; } = new();
+    public System.Collections.Generic.List<TrackViewModel> Tracks { get; } = new();
 }
 
 public sealed class TrackViewModel : CoverItem
@@ -55,4 +54,6 @@ public sealed class TrackViewModel : CoverItem
     public string DurationText => Duration == TimeSpan.Zero ? "—:—" : Duration.ToString(@"m\:ss");
     public ICommand? ChangeCoverCommand { get; set; }
     public ICommand? AddToPlaylistCommand { get; set; }
+    public ICommand? AddToQueueCommand { get; set; }
+    public ICommand? PlayCommand { get; set; }
 }

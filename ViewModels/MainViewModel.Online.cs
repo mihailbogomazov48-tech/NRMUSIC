@@ -1,5 +1,6 @@
 using System;
 using System.Collections.ObjectModel;
+using System.IO;
 using System.Linq;
 using System.Windows.Input;
 using NRMusic.Services;
@@ -19,10 +20,9 @@ public sealed class OnlineItemViewModel
     public ICommand DownloadCommand { get; }
 }
 
-/// Тексты песен и скачивание музыки.
+/// <summary>Lyrics and permitted downloads.</summary>
 public sealed partial class MainViewModel
 {
-    // ---------- Тексты ----------
     private bool _showLyrics, _isOffline;
     public bool ShowLyrics
     {
@@ -39,7 +39,6 @@ public sealed partial class MainViewModel
 
     private TrackViewModel? _lyricsTrack;
     private int _lyricsRequest;
-
     private ICommand? _searchLyrics, _saveLyrics;
     public ICommand SearchLyricsCommand => _searchLyrics ??= new RelayCommand(() => FetchLyrics(ignoreCache: true));
     public ICommand SaveLyricsCommand => _saveLyrics ??= new RelayCommand(async () =>
@@ -73,15 +72,13 @@ public sealed partial class MainViewModel
         LyricsMessage = result.Status switch
         {
             LyricsStatus.Found => result.Source,
-            LyricsStatus.NotFound => "Не найдено. Исправьте исполнителя и название или вставьте свой текст и нажмите «Сохранить».",
+            LyricsStatus.NotFound => "Не найдено. Исправьте исполнителя и название или вставьте свой текст и нажмите «Сохранить». ",
             LyricsStatus.Offline => "Подключитесь к интернету, чтобы загрузить текст песни.",
             _ => "Сервис текстов сейчас недоступен. Попробуйте позже."
         };
     }
 
-    // ---------- Скачивание ----------
     public ObservableCollection<OnlineItemViewModel> OnlineResults { get; } = new();
-
     private bool _showDownloads, _busy;
     public bool ShowDownloads
     {
@@ -90,7 +87,7 @@ public sealed partial class MainViewModel
     }
     public bool IsBusy { get => _busy; private set => Set(ref _busy, value); }
 
-    private string _onlineQuery = "", _onlineMessage = "Поиск музыки с открытой лицензией Creative Commons.";
+    private string _onlineQuery = "", _onlineMessage = "Ищите музыку Creative Commons в Internet Archive или вставьте прямую HTTPS-ссылку на аудиофайл, который вам разрешено скачивать. Страницы сайтов и защищённые потоки не извлекаются.";
     public string OnlineQuery { get => _onlineQuery; set => Set(ref _onlineQuery, value ?? ""); }
     public string OnlineMessage { get => _onlineMessage; private set => Set(ref _onlineMessage, value); }
 
@@ -100,15 +97,35 @@ public sealed partial class MainViewModel
     {
         if (IsBusy || string.IsNullOrWhiteSpace(OnlineQuery)) return;
         IsBusy = true;
-        OnlineMessage = "Ищу…";
+        OnlineResults.Clear();
         try
         {
+            if (Uri.TryCreate(OnlineQuery.Trim(), UriKind.Absolute, out var uri)
+                && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp))
+            {
+                if (uri.Scheme != Uri.UriSchemeHttps)
+                {
+                    OnlineMessage = "Для прямых загрузок поддерживаются только HTTPS-ссылки.";
+                    return;
+                }
+                OnlineMessage = "Загружаю прямой аудиофайл. Скачивайте только то, на что у вас есть разрешение.";
+                var data = await DirectAudioDownloadService.DownloadAsync(uri.ToString(),
+                    new Progress<string>(message => { if (IsBusy) OnlineMessage = message; }));
+                if (_library.All(t => !string.Equals(t.FilePath, data.Path, StringComparison.OrdinalIgnoreCase)))
+                    _library.Add(Create(data));
+                Refresh();
+                Save();
+                OnlineMessage = $"Скачано: {Path.GetFileName(data.Path)}. Файл сохранён в Music\\NRMusic\\Direct.";
+                return;
+            }
+
+            OnlineMessage = "Ищу релизы Creative Commons в Internet Archive…";
             var found = await DownloadService.SearchAsync(OnlineQuery);
-            OnlineResults.Clear();
-            foreach (var r in found) OnlineResults.Add(new OnlineItemViewModel(r, Download));
+            foreach (var release in found) OnlineResults.Add(new OnlineItemViewModel(release, Download));
             OnlineMessage = found.Count == 0 ? "Ничего не найдено." : $"Найдено: {found.Count}";
         }
-        catch (Exception) { OnlineMessage = "Не получилось. Проверьте подключение к интернету."; }
+        catch (InvalidOperationException e) { OnlineMessage = e.Message; }
+        catch (Exception) { OnlineMessage = "Не удалось скачать/найти. Проверьте ссылку, подключение и доступное место."; }
         finally { IsBusy = false; }
     });
 
@@ -119,13 +136,12 @@ public sealed partial class MainViewModel
         try
         {
             var tracks = await DownloadService.DownloadAsync(release, new Progress<string>(m => { if (IsBusy) OnlineMessage = m; }));
-            foreach (var d in tracks.Where(d => _library.All(t => t.FilePath != d.Path)))
-                _library.Add(Create(d));
+            foreach (var d in tracks.Where(d => _library.All(t => t.FilePath != d.Path))) _library.Add(Create(d));
             Refresh();
             Save();
-            IsBusy = false;
             OnlineMessage = tracks.Count == 0 ? "В этом релизе нет MP3." : $"Готово: {tracks.Count}. Треки в разделе «Все треки».";
         }
-        catch (Exception) { IsBusy = false; OnlineMessage = "Загрузка не удалась. Проверьте интернет и свободное место."; }
+        catch (Exception) { OnlineMessage = "Загрузка не удалась. Проверьте интернет и свободное место."; }
+        finally { IsBusy = false; }
     }
 }
