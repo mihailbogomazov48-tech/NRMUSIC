@@ -1,2 +1,2 @@
 # NRMUSIC
-nrmusic music player coding-C++
+nrmusic music player coding-С#
