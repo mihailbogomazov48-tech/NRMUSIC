@@ -14,7 +14,7 @@ using NRMusic.Services;
 
 namespace NRMusic.ViewModels;
 
-public sealed class MainViewModel : ObservableObject
+public sealed partial class MainViewModel : ObservableObject
 {
     private static readonly string[] AudioExtensions = { ".mp3", ".flac", ".wav", ".ogg", ".m4a" };
     private readonly List<TrackViewModel> _library = new();
@@ -234,35 +234,13 @@ public sealed class MainViewModel : ObservableObject
     private string _status = "";
     public string Status { get => _status; private set => Set(ref _status, value); }
 
-    private bool _showLyrics, _isOffline;
-    public bool ShowLyrics { get => _showLyrics; private set => Set(ref _showLyrics, value); }
-    public bool IsOffline { get => _isOffline; private set => Set(ref _isOffline, value); }
-
-    private string _lyrics = "";
-    public string Lyrics { get => _lyrics; private set => Set(ref _lyrics, value); }
-
-    private int _lyricsRequest;
-    private async void LoadLyrics()
+    private static Geometry Icon(string key)
     {
-        int request = ++_lyricsRequest;
-        IsOffline = false;
-        var track = CurrentTrack;
-        if (track is null) { Lyrics = "Включите трек, чтобы увидеть текст."; return; }
-        Lyrics = "Ищу текст…";
-        var result = await LyricsService.GetAsync(track.Artist, track.Title);
-        if (request != _lyricsRequest) return;   // уже запрошен другой трек
-        IsOffline = result.Status == LyricsStatus.Offline;
-        Lyrics = result.Status switch
-        {
-            LyricsStatus.Found => result.Text,
-            LyricsStatus.NotFound => "Текст для этой песни не найден.",
-            LyricsStatus.Offline => "Подключитесь к интернету, чтобы загрузить текст песни.",
-            _ => "Сервис текстов сейчас недоступен. Попробуйте позже."
-        };
+        var app = Application.Current!;
+        if (app.TryGetResource(key, app.ActualThemeVariant, out var resource) && resource is Geometry geometry)
+            return geometry;
+        return new StreamGeometry();
     }
-
-    private static Geometry Icon(string key) =>
-        Application.Current!.TryFindResource(key, out var r) && r is Geometry g ? g : new StreamGeometry();
 
     private static Task<string?> Pick(Func<Task<string?>>? picker) => picker?.Invoke() ?? Task.FromResult<string?>(null);
 
