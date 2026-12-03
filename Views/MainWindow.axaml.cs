@@ -21,6 +21,7 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _listeningTimer = new() { Interval = TimeSpan.FromSeconds(1) };
     private readonly SnowfallOverlay _snow = new();
     private readonly MediaKeysService _mediaKeys;
+    private readonly AppPreferences _preferences;
     private TrackViewModel? _lastRecordedTrack;
     private int _continuousListeningSeconds;
     private bool _snowUnlocked;
@@ -29,6 +30,8 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         _accent = new DynamicAccent(this);
+        _preferences = PreferencesService.Load();
+        RequestedThemeVariant = _preferences.Theme == "Light" ? Avalonia.Styling.ThemeVariant.Light : Avalonia.Styling.ThemeVariant.Dark;
         _vm.PickImage = async () =>
         {
             var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
@@ -50,10 +53,7 @@ public partial class MainWindow : Window
             () => _vm.PreviousCommand.Execute(null));
         Closing += (_, _) =>
         {
-            _listeningTimer.Stop();
-            _mediaKeys.Dispose();
-            _stats.Save();
-            _vm.Shutdown();
+            _listeningTimer.Stop(); _mediaKeys.Dispose(); _stats.Save(); _vm.Shutdown();
         };
         if (Content is Grid root)
         {
@@ -88,18 +88,20 @@ public partial class MainWindow : Window
 
     private void OpenSettings()
     {
-        var prefs = PreferencesService.Load();
-        var window = new SettingsWindow((theme, animations, compact, font, opacity, background) =>
+        var window = new SettingsWindow(_preferences, (theme, snow, animations, compact, font, opacity, background) =>
         {
-            prefs.Theme = theme;
-            prefs.AnimationsEnabled = animations;
-            prefs.CompactTracks = compact;
-            prefs.LyricsFontSize = font;
-            prefs.LyricsOpacity = opacity;
-            prefs.BackgroundImage = background;
-            PreferencesService.Save(prefs);
+            _preferences.Theme = theme;
+            _preferences.SnowMode = snow;
+            _preferences.AnimationsEnabled = animations;
+            _preferences.CompactTracks = compact;
+            _preferences.LyricsFontSize = font;
+            _preferences.LyricsOpacity = opacity;
+            _preferences.BackgroundImage = background;
+            PreferencesService.Save(_preferences);
             RequestedThemeVariant = theme == "Light" ? Avalonia.Styling.ThemeVariant.Light : Avalonia.Styling.ThemeVariant.Dark;
-            StatusText("Настройки сохранены. Параметры темы, размера текста и прозрачности готовы для дальнейшего оформления.");
+            if (snow == "Off") { _snowUnlocked = false; _snow.IsSnowing = false; }
+            else if (snow == "Always") { _snowUnlocked = true; _snow.IsSnowing = true; }
+            StatusText("Настройки сохранены.");
         });
         window.ShowDialog(this);
     }
@@ -111,9 +113,7 @@ public partial class MainWindow : Window
         if (e.PropertyName == nameof(MainViewModel.AccentSource)) UpdateAccent();
         if (e.PropertyName == nameof(MainViewModel.CurrentTrack) && _vm.CurrentTrack is { } track && !ReferenceEquals(track, _lastRecordedTrack))
         {
-            _lastRecordedTrack = track;
-            _stats.TrackStarted(track);
-            _vm.RecordTrackStarted(track);
+            _lastRecordedTrack = track; _stats.TrackStarted(track); _vm.RecordTrackStarted(track);
         }
         if (e.PropertyName == nameof(MainViewModel.IsPlaying) && !_vm.IsPlaying) _continuousListeningSeconds = 0;
     }
@@ -123,7 +123,7 @@ public partial class MainWindow : Window
         if (!_vm.IsPlaying || _vm.CurrentTrack is not { } track) { _continuousListeningSeconds = 0; return; }
         _stats.AddListeningSecond(track);
         _continuousListeningSeconds++;
-        if (_continuousListeningSeconds >= 300 && !_snowUnlocked)
+        if (_continuousListeningSeconds >= 300 && !_snowUnlocked && _preferences.SnowMode != "Off")
         {
             _snowUnlocked = true;
             _snow.IsSnowing = true;

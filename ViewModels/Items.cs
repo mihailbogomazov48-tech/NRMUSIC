@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Windows.Input;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
@@ -32,19 +31,15 @@ public sealed class PlaylistViewModel : CoverItem
 {
     public PlaylistViewModel(string name) => Name = name;
     public string Name { get; }
-    public List<TrackViewModel> Tracks { get; } = new();
+    public System.Collections.Generic.List<TrackViewModel> Tracks { get; } = new();
 }
 
 public sealed class TrackViewModel : CoverItem
 {
     public TrackViewModel(string title, string artist, TimeSpan duration, string filePath)
     {
-        Title = title;
-        Artist = artist;
-        Duration = duration;
-        FilePath = filePath;
+        Title = title; Artist = artist; Duration = duration; FilePath = filePath;
     }
-
     public string Title { get; }
     public string Artist { get; }
     private TimeSpan _duration;

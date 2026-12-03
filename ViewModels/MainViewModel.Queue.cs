@@ -1,6 +1,5 @@
 using System;
 using System.Collections.ObjectModel;
-using System.Linq;
 using System.Windows.Input;
 
 namespace NRMusic.ViewModels;
@@ -13,7 +12,6 @@ public sealed class QueueItemViewModel : ObservableObject
         RemoveCommand = new RelayCommand(() => remove(track));
         PlayCommand = new RelayCommand(() => play(track));
     }
-
     public TrackViewModel Track { get; }
     public string Title => Track.Title;
     public string Artist => Track.Artist;
@@ -27,15 +25,10 @@ public sealed partial class MainViewModel
     private readonly QueueHistoryService _queueHistory = new();
     public ObservableCollection<QueueItemViewModel> QueueItems { get; } = new();
 
-    private bool _showQueue;
-    public bool ShowQueue { get => _showQueue; private set => Set(ref _showQueue, value); }
-
     private ICommand? _clearQueue;
     public ICommand ClearQueueCommand => _clearQueue ??= new RelayCommand(() =>
     {
-        QueueItems.Clear();
-        _queue.Clear();
-        _queueHistory.SaveQueue(Array.Empty<TrackViewModel>());
+        QueueItems.Clear(); _queue.Clear(); _queueHistory.SaveQueue(Array.Empty<TrackViewModel>());
     });
 
     private void SyncQueueView()
@@ -49,16 +42,13 @@ public sealed partial class MainViewModel
     {
         if (track is null) return;
         if (!_queue.Contains(track)) _queue.Add(track);
-        SyncQueueView();
-        _queueHistory.SaveQueue(_queue);
+        SyncQueueView(); _queueHistory.SaveQueue(_queue);
         Status = $"Добавлено в очередь: {track.Title}";
     }
 
     private void RemoveFromQueue(TrackViewModel track)
     {
-        _queue.Remove(track);
-        SyncQueueView();
-        _queueHistory.SaveQueue(_queue);
+        _queue.Remove(track); SyncQueueView(); _queueHistory.SaveQueue(_queue);
     }
 
     public void RestoreQueueAndHistory()
@@ -66,11 +56,10 @@ public sealed partial class MainViewModel
         _queue.Clear();
         foreach (var path in _queueHistory.LoadQueue())
         {
-            var track = _library.FirstOrDefault(t => string.Equals(t.FilePath, path, StringComparison.OrdinalIgnoreCase));
+            var track = _library.Find(t => string.Equals(t.FilePath, path, StringComparison.OrdinalIgnoreCase));
             if (track is not null) _queue.Add(track);
         }
-        SyncQueueView();
-        RefreshRecent();
+        SyncQueueView(); RefreshRecent();
     }
 
     public void PlayTrack(TrackViewModel track) => Start(track);

@@ -7,54 +7,42 @@ using System.Threading.Tasks;
 
 namespace NRMusic.Services;
 
-/// <summary>
-/// Downloads a user-provided direct audio-file URL. It deliberately does not extract media
-/// from web pages, bypass DRM, or work around a site's download restrictions.
-/// </summary>
+/// <summary>Downloads only user-provided direct HTTPS audio URLs; does not extract streams from websites.</summary>
 public static class DirectAudioDownloadService
 {
     private const long MaxBytes = 250L * 1024 * 1024;
-    private static readonly string[] SupportedExtensions =
-        { ".mp3", ".flac", ".wav", ".ogg", ".oga", ".m4a", ".aac", ".opus", ".wma" };
-    private static readonly HttpClient Http = new(new HttpClientHandler { AllowAutoRedirect = true })
-    {
-        Timeout = TimeSpan.FromMinutes(6)
-    };
+    private static readonly string[] SupportedExtensions = { ".mp3", ".flac", ".wav", ".ogg", ".oga", ".m4a", ".aac", ".opus", ".wma" };
+    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromMinutes(6) };
 
     static DirectAudioDownloadService() => Http.DefaultRequestHeaders.UserAgent.ParseAdd("NRMusic/0.4");
 
     public static async Task<TrackData> DownloadAsync(string input, IProgress<string> progress)
     {
-        if (!Uri.TryCreate(input, UriKind.Absolute, out var uri)
-            || uri.Scheme != Uri.UriSchemeHttps
-            || !string.IsNullOrEmpty(uri.UserInfo))
+        if (!Uri.TryCreate(input, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps || !string.IsNullOrEmpty(uri.UserInfo))
             throw new InvalidOperationException("Укажите прямую HTTPS-ссылку на аудиофайл.");
 
         using var cancel = new CancellationTokenSource(TimeSpan.FromMinutes(6));
         using var response = await Http.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, cancel.Token);
         response.EnsureSuccessStatusCode();
-
         var finalUri = response.RequestMessage?.RequestUri;
         if (finalUri is null || finalUri.Scheme != Uri.UriSchemeHttps)
             throw new InvalidOperationException("После перенаправления ссылка должна оставаться HTTPS.");
 
-        var ext = Path.GetExtension(Uri.UnescapeDataString(finalUri.AbsolutePath));
+        var pathExtension = Path.GetExtension(Uri.UnescapeDataString(finalUri.AbsolutePath));
         var mediaType = response.Content.Headers.ContentType?.MediaType ?? "";
         if (!mediaType.StartsWith("audio/", StringComparison.OrdinalIgnoreCase)
-            && !SupportedExtensions.Contains(ext, StringComparer.OrdinalIgnoreCase))
-            throw new InvalidOperationException("Ссылка ведёт не на прямой аудиофайл. Ссылки на страницы сайтов не поддерживаются.");
-
+            && !SupportedExtensions.Contains(pathExtension, StringComparer.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Ссылка ведёт не на прямой аудиофайл. Страницы сайтов не поддерживаются.");
         if (response.Content.Headers.ContentLength is > MaxBytes)
             throw new InvalidOperationException("Файл больше допустимого лимита 250 МБ.");
 
-        var fileName = response.Content.Headers.ContentDisposition?.FileNameStar
+        var rawName = response.Content.Headers.ContentDisposition?.FileNameStar
             ?? response.Content.Headers.ContentDisposition?.FileName?.Trim('"')
             ?? Path.GetFileName(Uri.UnescapeDataString(finalUri.AbsolutePath));
-        fileName = SafeFileName(fileName);
-        ext = Path.GetExtension(fileName);
-        if (string.IsNullOrWhiteSpace(ext) && SupportedExtensions.Contains(ext, StringComparer.OrdinalIgnoreCase))
-            fileName += ext;
-        if (string.IsNullOrWhiteSpace(Path.GetExtension(fileName))) fileName += ".mp3";
+        var fileName = SafeFileName(rawName);
+        var extension = Path.GetExtension(fileName);
+        if (string.IsNullOrWhiteSpace(extension))
+            fileName += SupportedExtensions.Contains(pathExtension, StringComparer.OrdinalIgnoreCase) ? pathExtension : ".mp3";
 
         var folder = Path.Combine(DownloadService.MusicFolder, "Direct");
         Directory.CreateDirectory(folder);
@@ -79,15 +67,11 @@ public static class DirectAudioDownloadService
             if (total == 0) throw new InvalidOperationException("Получен пустой файл.");
             File.Move(partial, target);
         }
-        finally
-        {
-            if (File.Exists(partial)) File.Delete(partial);
-        }
+        finally { if (File.Exists(partial)) File.Delete(partial); }
 
         progress.Report("Проверяю аудиофайл…");
         var data = TagReader.Read(target);
-        if (data.Artist == LyricsService.Unknown)
-            data.Artist = "Неизвестный исполнитель (прямая ссылка)";
+        if (data.Artist == LyricsService.Unknown) data.Artist = "Неизвестный исполнитель (прямая ссылка)";
         return data;
     }
 
