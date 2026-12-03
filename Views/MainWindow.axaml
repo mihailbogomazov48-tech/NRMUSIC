@@ -47,12 +47,24 @@
               </DataTemplate>
             </ListBox.ItemTemplate>
           </ListBox>
-          <Button Classes="m3" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="16,0"
-                  Content="Очередь" Click="OnQueueClick"/>
-          <Button Classes="m3" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="16,0"
-                  Content="Недавние" Click="OnRecentClick"/>
-          <Button Classes="m3" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="16,0"
-                  Content="Настройки" Click="OnSettingsClick"/>
+          <Button Classes="m3 navitem" Click="OnQueueClick">
+            <StackPanel Orientation="Horizontal" Spacing="12">
+              <PathIcon Data="{StaticResource IconQueue}"/>
+              <TextBlock Classes="title" Text="Очередь"/>
+            </StackPanel>
+          </Button>
+          <Button Classes="m3 navitem" Click="OnRecentClick">
+            <StackPanel Orientation="Horizontal" Spacing="12">
+              <PathIcon Data="{StaticResource IconHistory}"/>
+              <TextBlock Classes="title" Text="Недавние"/>
+            </StackPanel>
+          </Button>
+          <Button Classes="m3 navitem" Click="OnSettingsClick">
+            <StackPanel Orientation="Horizontal" Spacing="12">
+              <PathIcon Data="{StaticResource IconSettings}"/>
+              <TextBlock Classes="title" Text="Настройки"/>
+            </StackPanel>
+          </Button>
         </StackPanel>
 
         <Border Grid.Row="2" Height="1" Margin="12,12" Background="{DynamicResource OutlineVariantBrush}"/>
@@ -89,7 +101,7 @@
             CornerRadius="{StaticResource ShapeXXL}" Background="{DynamicResource SurfaceContainerBrush}">
       <Grid RowDefinitions="Auto,Auto,*,Auto">
 
-        <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+        <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="8">
           <TextBox Classes="search" MaxWidth="520" HorizontalAlignment="Stretch" Watermark="Поиск треков и исполнителей" Text="{Binding SearchText}">
             <TextBox.InnerLeftContent>
               <PathIcon Data="{StaticResource IconSearch}" Margin="16,0,0,0" Foreground="{DynamicResource OnSurfaceVariantBrush}"/>
@@ -104,7 +116,10 @@
           <Button Grid.Column="2" Classes="m3 icon" ToolTip.Tip="Скачать музыку" Command="{Binding DownloadsCommand}">
             <PathIcon Data="{StaticResource IconDownload}"/>
           </Button>
-          <Button Grid.Column="3" Classes="m3 icon" ToolTip.Tip="Светлая / тёмная тема" Command="{Binding ToggleThemeCommand}">
+          <Button Grid.Column="3" Classes="m3 icon" ToolTip.Tip="Большой текст" IsEnabled="{Binding HasTrack}" Click="OnBigLyricsClick">
+            <PathIcon Data="{StaticResource IconBigText}"/>
+          </Button>
+          <Button Grid.Column="4" Classes="m3 icon" ToolTip.Tip="Светлая / тёмная тема" Command="{Binding ToggleThemeCommand}">
             <PathIcon Data="{StaticResource IconTheme}"/>
           </Button>
         </Grid>
@@ -274,9 +289,7 @@
         </Grid>
 
         <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Spacing="10">
-          <Button Classes="m3 tonal" Content="Текст" Padding="14,0" Command="{Binding LyricsCommand}"/>
-          <Button Classes="m3 tonal" Content="Большой текст" Padding="14,0" IsEnabled="{Binding HasTrack}" Click="OnBigLyricsClick"/>
-          <PathIcon Data="{StaticResource IconVolume}" Foreground="{DynamicResource OnSurfaceVariantBrush}"/>
+          <Button Classes="m3 tonal" Content="Текст" Padding="14,0" Command="{Binding LyricsCommand}"/>          <PathIcon Data="{StaticResource IconVolume}" Foreground="{DynamicResource OnSurfaceVariantBrush}"/>
           <c:SeekBar Width="100" Maximum="100" Value="{Binding Volume}" VerticalAlignment="Center"
                      Fill="{DynamicResource PrimaryBrush}" TrackBrush="{DynamicResource SecondaryContainerBrush}"/>
         </StackPanel>
