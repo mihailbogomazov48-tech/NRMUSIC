@@ -3,6 +3,7 @@ using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Templates;
 using Avalonia.Layout;
 using Avalonia.Media;
 using NRMusic.ViewModels;
@@ -45,7 +46,14 @@ public sealed class RecentWindow : Window
         var list = new ListBox { ItemsSource = vm.RecentTracks, Margin = new Thickness(12) };
         list.ItemTemplate = new FuncDataTemplate<TrackViewModel>((track, _) =>
         {
-            var button = new Button { Content = $"{track.Title}  —  {track.Artist}", Command = track.PlayCommand, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left, Margin = new Thickness(2) };
+            var button = new Button
+            {
+                Content = $"{track.Title} — {track.Artist}",
+                Command = track.PlayCommand,
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                HorizontalContentAlignment = HorizontalAlignment.Left,
+                Margin = new Thickness(2)
+            };
             return button;
         }, true);
         Content = list;
