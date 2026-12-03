@@ -25,6 +25,10 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
+      - name: Switch project to .NET 10
+        shell: bash
+        run: sed -i 's/net8\.0/net10.0/' NRMusic.csproj
+
       - name: Publish
         shell: bash
         run: >
@@ -32,7 +36,6 @@ jobs:
           -c Release
           -r ${{ matrix.rid }}
           --self-contained true
-          -p:TargetFramework=net10.0
           -p:VlcWindowsX64Enabled=false
           -p:VlcWindowsX86Enabled=false
           -o publish
