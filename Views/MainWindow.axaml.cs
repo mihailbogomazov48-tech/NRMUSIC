@@ -57,7 +57,7 @@ public partial class MainWindow : Window
         };
         if (Content is Grid root)
         {
-            Grid.SetRowSpan(_snow, 2); Grid.SetColumnSpan(_snow, 2); Panel.SetZIndex(_snow, 20); root.Children.Add(_snow);
+            Grid.SetRowSpan(_snow, 2); Grid.SetColumnSpan(_snow, 2); _snow.SetValue(Panel.ZIndexProperty, 20); root.Children.Add(_snow);
             AddQuickActions(root);
         }
         _listeningTimer.Tick += (_, _) => RecordListeningSecond();
@@ -83,7 +83,7 @@ public partial class MainWindow : Window
         var settings = new Button { Content = "Настройки", MinHeight = 32 };
         settings.Click += (_, _) => OpenSettings();
         bar.Children.Add(queue); bar.Children.Add(recent); bar.Children.Add(lyrics); bar.Children.Add(settings);
-        Panel.SetZIndex(bar, 25); root.Children.Add(bar);
+        bar.SetValue(Panel.ZIndexProperty, 25); root.Children.Add(bar);
     }
 
     private void OpenSettings()

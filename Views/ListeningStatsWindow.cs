@@ -41,7 +41,7 @@ public sealed class ListeningStatsWindow : Window
             Margin = new Thickness(0, 8, 0, 0)
         });
 
-        var list = new ListBox { ItemsSource = items, HorizontalContentAlignment = HorizontalAlignment.Stretch };
+        var list = new ListBox { ItemsSource = items };
         list.ItemTemplate = new Avalonia.Controls.Templates.FuncDataTemplate<ListeningTrackStat>((item, _) =>
             new StackPanel
             {
@@ -49,7 +49,7 @@ public sealed class ListeningStatsWindow : Window
                 Children =
                 {
                     new TextBlock { Text = item.Title, FontWeight = FontWeight.Medium, TextTrimming = TextTrimming.CharacterEllipsis },
-                    new TextBlock { Text = $"{item.Artist}  •  {Format(TimeSpan.FromSeconds(item.Seconds))}  •  з��пусков: {item.Plays}", FontSize = 12, Opacity = 0.72 }
+                    new TextBlock { Text = $"{item.Artist}  •  {Format(TimeSpan.FromSeconds(item.Seconds))}  •  запусков: {item.Plays}", FontSize = 12, Opacity = 0.72 }
                 }
             });
         content.Children.Add(list);

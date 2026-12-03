@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using Avalonia.Controls;
+using Avalonia.Platform.Storage;
 
 namespace NRMusic.Views;
 
