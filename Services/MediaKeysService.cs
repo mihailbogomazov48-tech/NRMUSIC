@@ -1,57 +1,37 @@
 using System;
-using System.Runtime.InteropServices;
 using Avalonia.Controls;
-using Avalonia.Threading;
+using Avalonia.Input;
+using Avalonia.Layout;
+using Avalonia.Media;
 
 namespace NRMusic.Views;
 
-/// <summary>
-/// Windows multimedia-key hook using the global hotkey API.
-/// It is optional and does not replace the application's own controls.
-/// </summary>
+/// <summary>Keyboard media shortcuts while the NRMusic window is focused.</summary>
 public sealed class MediaKeysService : IDisposable
 {
-    [DllImport("user32.dll", SetLastAction = false)]
-    private static extern bool RegisterHotKey(IntPtr hWnd, int id, uint modifiers, uint virtualKey);
-
-    [DllImport("user32.dll", SetLastAction = false)]
-    private static extern bool UnregisterHotKey(IntPtr hWnd, int id);
-
-    [DllImport("user32.dll", SetLastAction = false)]
-    private static extern IntPtr GetModuleHandle(string? lpModuleName);
-
-    private const int MediaPlayPause = 0xB3;
-    private const int MediaNext = 0xB0;
-    private const int MediaPrevious = 0xB1;
-
     private readonly Window _window;
-    private readonly Action<int> _onMediaKey;
+    private readonly Action _toggle, _next, _previous;
+    private readonly EventHandler<KeyEventArgs> _handler;
 
-    public MediaKeysService(Window window, Action<int> onMediaKey)
+    public MediaKeysService(Window window, Action toggle, Action next, Action previous)
     {
         _window = window;
-        _onMediaKey = onMediaKey;
-        TryRegister();
+        _toggle = toggle;
+        _next = next;
+        _previous = previous;
+        _handler = OnKeyDown;
+        _window.AddHandler(InputElement.KeyDownEvent, _handler, Avalonia.Interactivity.RoutingStrategies.Bubble, true);
     }
 
-    private void TryRegister()
+    private void OnKeyDown(object? sender, KeyEventArgs e)
     {
-        if (!OperatingSystem.IsWindows()) return;
-        var handle = _window.TryGetPlatformHandle()?.Handle;
-        if (handle is null or 0) { Dispatcher.UIThread.Post(TryRegister, DispatcherPriority.Loaded); return; }
-        RegisterHotKey(handle.Value, 8401, 0, MediaPlayPause);
-        RegisterHotKey(handle.Value, 8402, 0, MediaNext);
-        RegisterHotKey(handle.Value, 8403, 0, MediaPrevious);
-        _window.AddHandler(Window.KeyDownEvent, (_, _) => { });
+        switch (e.Key)
+        {
+            case Key.MediaPlayPause: _toggle(); e.Handled = true; break;
+            case Key.MediaNextTrack: _next(); e.Handled = true; break;
+            case Key.MediaPreviousTrack: _previous(); e.Handled = true; break;
+        }
     }
 
-    public void Dispose()
-    {
-        if (!OperatingSystem.IsWindows()) return;
-        var handle = _window.TryGetPlatformHandle()?.Handle;
-        if (handle is null or 0) return;
-        UnregisterHotKey(handle.Value, 8401);
-        UnregisterHotKey(handle.Value, 8402);
-        UnregisterHotKey(handle.Value, 8403);
-    }
+    public void Dispose() => _window.RemoveHandler(InputElement.KeyDownEvent, _handler);
 }

@@ -24,7 +24,7 @@ public abstract class CoverItem : ObservableObject
             Cover = bitmap;
             return true;
         }
-        catch (Exception) { return false; } // повреждённый или неподдерживаемый файл
+        catch (Exception) { return false; }
     }
 }
 
@@ -39,8 +39,12 @@ public sealed class TrackViewModel : CoverItem
 {
     public TrackViewModel(string title, string artist, TimeSpan duration, string filePath)
     {
-        Title = title; Artist = artist; Duration = duration; FilePath = filePath;
+        Title = title;
+        Artist = artist;
+        Duration = duration;
+        FilePath = filePath;
     }
+
     public string Title { get; }
     public string Artist { get; }
     private TimeSpan _duration;
@@ -55,4 +59,6 @@ public sealed class TrackViewModel : CoverItem
     public string DurationText => Duration == TimeSpan.Zero ? "—:—" : Duration.ToString(@"m\:ss");
     public ICommand? ChangeCoverCommand { get; set; }
     public ICommand? AddToPlaylistCommand { get; set; }
+    public ICommand? AddToQueueCommand { get; set; }
+    public ICommand? PlayCommand { get; set; }
 }

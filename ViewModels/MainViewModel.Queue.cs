@@ -25,17 +25,12 @@ public sealed class QueueItemViewModel : ObservableObject
 public sealed partial class MainViewModel
 {
     private readonly QueueHistoryService _queueHistory = new();
-
     public ObservableCollection<QueueItemViewModel> QueueItems { get; } = new();
 
-    private ICommand? _clearQueue, _toggleQueue;
     private bool _showQueue;
-    public bool ShowQueue
-    {
-        get => _showQueue;
-        private set { if (Set(ref _showQueue, value)) { if (value) { ShowLyrics = false; ShowDownloads = false; } } }
-    }
-    public ICommand ToggleQueueCommand => _toggleQueue ??= new RelayCommand(() => ShowQueue = !ShowQueue);
+    public bool ShowQueue { get => _showQueue; private set => Set(ref _showQueue, value); }
+
+    private ICommand? _clearQueue;
     public ICommand ClearQueueCommand => _clearQueue ??= new RelayCommand(() =>
     {
         QueueItems.Clear();
@@ -47,18 +42,12 @@ public sealed partial class MainViewModel
     {
         QueueItems.Clear();
         foreach (var track in _queue)
-        {
-            var captured = track;
-            QueueItems.Add(new QueueItemViewModel(track,
-                item => RemoveFromQueue(item),
-                item => Start(item, keepQueue: true)));
-        }
+            QueueItems.Add(new QueueItemViewModel(track, RemoveFromQueue, item => Start(item, keepQueue: true)));
     }
 
     public void AddToQueue(TrackViewModel track)
     {
         if (track is null) return;
-        if (_queue.Count == 0) _queue = VisibleTracks.ToList();
         if (!_queue.Contains(track)) _queue.Add(track);
         SyncQueueView();
         _queueHistory.SaveQueue(_queue);
@@ -72,15 +61,22 @@ public sealed partial class MainViewModel
         _queueHistory.SaveQueue(_queue);
     }
 
-    private void RestoreQueueAndHistory()
+    public void RestoreQueueAndHistory()
     {
+        _queue.Clear();
         foreach (var path in _queueHistory.LoadQueue())
         {
             var track = _library.FirstOrDefault(t => string.Equals(t.FilePath, path, StringComparison.OrdinalIgnoreCase));
             if (track is not null) _queue.Add(track);
         }
         SyncQueueView();
+        RefreshRecent();
     }
 
-    partial void TrackStartedForHistory(TrackViewModel track);
+    public void PlayTrack(TrackViewModel track) => Start(track);
+    public void RecordTrackStarted(TrackViewModel track)
+    {
+        _queueHistory.AddHistory(track);
+        RefreshRecent();
+    }
 }
