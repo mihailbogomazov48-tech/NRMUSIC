@@ -1,0 +1,33 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <!-- Small finishing touches layered over the shared Material 3 theme. -->
+  <Style Selector=":is(Button).m3.filled:pointerover /template/ Border#container">
+    <Setter Property="BoxShadow" Value="0 3 12 0 #55000000"/>
+  </Style>
+  <Style Selector=":is(Button).m3.filled:pressed /template/ Border#container">
+    <Setter Property="BoxShadow" Value="0 1 4 0 #44000000"/>
+  </Style>
+
+  <!-- Give the track list a little more room and a calmer, card-like rhythm. -->
+  <Style Selector="ListBox.tracks ListBoxItem">
+    <Setter Property="MinHeight" Value="64"/>
+    <Setter Property="Height" Value="64"/>
+    <Setter Property="Margin" Value="0,2"/>
+    <Setter Property="CornerRadius" Value="16"/>
+  </Style>
+  <Style Selector="ListBox.tracks ListBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource SurfaceContainerHighBrush}"/>
+  </Style>
+
+  <!-- Make search focus clear without relying on color alone. -->
+  <Style Selector="TextBox.search:focus /template/ Border#PART_BorderElement">
+    <Setter Property="BorderBrush" Value="{DynamicResource PrimaryBrush}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+  </Style>
+
+  <!-- Subtle emphasis on the currently playing cover. -->
+  <Style Selector="Border.now.playing">
+    <Setter Property="BoxShadow" Value="0 0 18 0 #55D0BCFF"/>
+  </Style>
+</Styles>
