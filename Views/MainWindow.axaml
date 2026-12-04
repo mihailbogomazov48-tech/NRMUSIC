@@ -10,19 +10,23 @@
   <Grid ColumnDefinitions="262,*" RowDefinitions="*,Auto">
 
     <!-- ЛЕВАЯ ПАНЕЛЬ -->
-    <Border Grid.Column="0" Grid.Row="0" Margin="12,12,0,12" Padding="12"
+    <Border x:Name="LeftPanel" Classes="mainPanel" Grid.Column="0" Grid.Row="0" Margin="12,12,0,12" Padding="12"
             CornerRadius="{StaticResource ShapeXXL}" Background="{DynamicResource SurfaceContainerLowBrush}">
       <Grid RowDefinitions="Auto,Auto,Auto,Auto,*,Auto">
 
-        <Grid ColumnDefinitions="44,*,Auto" ColumnSpacing="10">
-          <Border Classes="cover" Width="44" Height="44" CornerRadius="999">
+        <StackPanel Spacing="8" HorizontalAlignment="Stretch">
+          <Border Classes="cover" Width="72" Height="72" CornerRadius="999" HorizontalAlignment="Center">
             <Panel>
-              <PathIcon Data="{StaticResource IconPerson}"/>
+              <PathIcon Data="{StaticResource IconPerson}" Width="32" Height="32"/>
               <Image Source="{Binding Avatar}" Stretch="UniformToFill"/>
             </Panel>
           </Border>
-          <TextBlock Grid.Column="1" Classes="title" VerticalAlignment="Center" Text="{Binding UserName}"/>
-          <Button Grid.Column="2" Classes="m3 icon" ToolTip.Tip="Редактировать профиль">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock Classes="title" HorizontalAlignment="Center" Text="{Binding UserName}"/>
+              <TextBlock Classes="caption" HorizontalAlignment="Center" Text="{Binding Gender}"/>
+            </StackPanel>
+            <Button Grid.Column="1" Classes="m3 icon" ToolTip.Tip="Редактировать профиль" VerticalAlignment="Top">
             <PathIcon Data="{StaticResource IconEdit}"/>
             <Button.Flyout>
               <Flyout Placement="BottomEdgeAlignedRight">
@@ -33,8 +37,30 @@
                 </StackPanel>
               </Flyout>
             </Button.Flyout>
-          </Button>
-        </Grid>
+            </Button>
+          </Grid>
+
+          <!-- Карточки статистики -->
+          <Grid ColumnDefinitions="*,*,*" ColumnSpacing="6">
+            <Border Classes="card" Padding="8,6">
+              <StackPanel HorizontalAlignment="Center">
+                <TextBlock Classes="title" HorizontalAlignment="Center" Text="{Binding TotalTracksCount, StringFormat={}{0}}"/>
+                <TextBlock Classes="caption" HorizontalAlignment="Center" Text="треков"/>
+              </StackPanel>
+            </Border>
+            <Border Grid.Column="1" Classes="card" Padding="8,6">
+              <StackPanel HorizontalAlignment="Center">
+                <TextBlock Classes="title" HorizontalAlignment="Center" Text="{Binding LikedTracksCount, StringFormat={}{0}}"/>
+                <TextBlock Classes="caption" HorizontalAlignment="Center" Text="любимых"/>
+              </StackPanel>
+            </Border>
+            <Border Grid.Column="2" Classes="card" Padding="8,6">
+              <StackPanel HorizontalAlignment="Center">
+                <TextBlock Classes="title" HorizontalAlignment="Center" Text="{Binding TotalListeningText}"/>
+              </StackPanel>
+            </Border>
+          </Grid>
+        </StackPanel>
 
         <StackPanel Grid.Row="1" Margin="0,16,0,0" Spacing="2">
           <ListBox Classes="nav" ItemsSource="{Binding Sections}" SelectedItem="{Binding SelectedSection}">
@@ -85,26 +111,28 @@
     </Border>
 
     <!-- ЦЕНТР -->
-    <Border Grid.Column="1" Grid.Row="0" Margin="12" Padding="20,16,20,8"
+    <Border x:Name="CenterPanel" Classes="mainPanel" Grid.Column="1" Grid.Row="0" Margin="12" Padding="20,16,20,8"
             CornerRadius="{StaticResource ShapeXXL}" Background="{DynamicResource SurfaceContainerBrush}">
       <Grid RowDefinitions="Auto,Auto,*,Auto">
 
-        <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+        <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="8">
           <TextBox Classes="search" MaxWidth="520" HorizontalAlignment="Stretch" Watermark="Поиск треков и исполнителей" Text="{Binding SearchText}">
             <TextBox.InnerLeftContent>
               <PathIcon Data="{StaticResource IconSearch}" Margin="16,0,0,0" Foreground="{DynamicResource OnSurfaceVariantBrush}"/>
             </TextBox.InnerLeftContent>
           </TextBox>
-          <Button Grid.Column="1" Classes="m3 tonal" Command="{Binding AddFolderCommand}">
+          <ComboBox x:Name="SortBox" Grid.Column="1" MinWidth="150" SelectedIndex="0" ItemsSource="{Binding SortOptions}"
+                    ToolTip.Tip="Сортировка треков" SelectionChanged="OnSortChanged"/>
+          <Button Grid.Column="2" Classes="m3 tonal" Command="{Binding AddFolderCommand}">
             <StackPanel Orientation="Horizontal" Spacing="8">
               <PathIcon Data="{StaticResource IconFolder}"/>
               <TextBlock Text="Добавить папку" VerticalAlignment="Center"/>
             </StackPanel>
           </Button>
-          <Button Grid.Column="2" Classes="m3 icon" ToolTip.Tip="Скачать музыку" Command="{Binding DownloadsCommand}">
+          <Button Grid.Column="3" Classes="m3 icon" ToolTip.Tip="Скачать музыку" Command="{Binding DownloadsCommand}">
             <PathIcon Data="{StaticResource IconDownload}"/>
           </Button>
-          <Button Grid.Column="3" Classes="m3 icon" ToolTip.Tip="Светлая / тёмная тема" Command="{Binding ToggleThemeCommand}">
+          <Button Grid.Column="4" Classes="m3 icon" ToolTip.Tip="Светлая / тёмная тема" Command="{Binding ToggleThemeCommand}">
             <PathIcon Data="{StaticResource IconTheme}"/>
           </Button>
         </Grid>
@@ -125,12 +153,38 @@
             <TextBlock Classes="sub" Text="Плейлист"/>
             <TextBlock Classes="headline" Text="{Binding Header}"/>
             <TextBlock Classes="sub" Text="{Binding TrackCountText}"/>
-            <Button Classes="m3 filled" HorizontalAlignment="Left" Command="{Binding ListenCommand}">
-              <StackPanel Orientation="Horizontal" Spacing="8">
-                <PathIcon Data="{StaticResource IconPlay}"/>
-                <TextBlock Text="Слушать" VerticalAlignment="Center"/>
-              </StackPanel>
-            </Button>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button Classes="m3 filled" Command="{Binding ListenCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <PathIcon Data="{StaticResource IconPlay}"/>
+                  <TextBlock Text="Слушать" VerticalAlignment="Center"/>
+                </StackPanel>
+              </Button>
+              <Button Classes="m3 tonal icon" ToolTip.Tip="Переименовать плейлист">
+                <PathIcon Data="{StaticResource IconEdit}"/>
+                <Button.Flyout>
+                  <Flyout Placement="BottomEdgeAlignedLeft">
+                    <StackPanel Width="240" Spacing="8">
+                      <TextBox x:Name="RenameBox" Text="{Binding SelectedPlaylist.Name}" MaxLength="60"/>
+                      <Button Classes="m3 filled" HorizontalAlignment="Stretch" Content="Сохранить"
+                              Command="{Binding RenamePlaylistCommand}" CommandParameter="{Binding #RenameBox.Text}"/>
+                    </StackPanel>
+                  </Flyout>
+                </Button.Flyout>
+              </Button>
+              <Button Classes="m3 tonal icon" ToolTip.Tip="Все треки в очередь" Command="{Binding AddAllToQueueCommand}">
+                <PathIcon Data="{StaticResource IconAdd}"/>
+              </Button>
+              <Button Classes="m3 tonal icon" ToolTip.Tip="Экспорт плейлиста (JSON)" Command="{Binding ExportPlaylistCommand}">
+                <PathIcon Data="{StaticResource IconDownload}" Width="18" Height="18"/>
+              </Button>
+              <Button Classes="m3 tonal icon" ToolTip.Tip="Импорт плейлиста (JSON)" Command="{Binding ImportPlaylistCommand}">
+                <PathIcon Data="{StaticResource IconFolder}"/>
+              </Button>
+              <Button Classes="m3 delete icon" ToolTip.Tip="Удалить плейлист" Command="{Binding DeletePlaylistCommand}">
+                <PathIcon Data="{StaticResource IconDelete}"/>
+              </Button>
+            </StackPanel>
           </StackPanel>
         </Grid>
 
@@ -196,8 +250,9 @@
           </Grid>
         </Border>
 
-        <!-- Треки -->
-        <ListBox Grid.Row="2" Classes="tracks" ItemsSource="{Binding VisibleTracks}" SelectedItem="{Binding SelectedTrack}"
+        <!-- Треки + похожие -->
+        <Grid Grid.Row="2" RowDefinitions="*,Auto">
+        <ListBox Classes="tracks" ItemsSource="{Binding VisibleTracks}" SelectedItem="{Binding SelectedTrack}"
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled">
           <ListBox.ItemTemplate>
             <DataTemplate x:DataType="vm:TrackViewModel">
@@ -219,6 +274,7 @@
                     <MenuFlyout>
                       <MenuItem Header="Сменить обложку" Command="{Binding ChangeCoverCommand}"/>
                       <MenuItem Header="Добавить в последний открытый плейлист" Command="{Binding AddToPlaylistCommand}"/>
+                      <MenuItem Header="Удалить из плейлиста" Command="{Binding RemoveFromPlaylistCommand}"/>
                     </MenuFlyout>
                   </Button.Flyout>
                 </Button>
@@ -226,6 +282,24 @@
             </DataTemplate>
           </ListBox.ItemTemplate>
         </ListBox>
+
+        <!-- Похожие треки (тот же исполнитель) -->
+        <Border Grid.Row="1" Classes="card" IsVisible="{Binding ShowSimilar}" Padding="12,10" Margin="0,8,0,0">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="sub" Text="Похожие треки"/>
+            <ItemsControl ItemsSource="{Binding SimilarTracks}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:TrackViewModel">
+                  <Button Classes="m3 tonal" Margin="0,0,8,8" Padding="12,0" Content="{Binding Title}" Command="{Binding PlayCommand}"/>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+        </Grid>
       </Grid>
     </Border>
 
@@ -236,13 +310,14 @@
       <Grid ColumnDefinitions="*,2*,*" ColumnSpacing="16">
 
         <Grid ColumnDefinitions="52,*,40" ColumnSpacing="12" VerticalAlignment="Center">
-          <Border Classes="cover now" Classes.playing="{Binding IsPlaying}" Width="52" Height="52" CornerRadius="{StaticResource ShapeM}">
+          <Border Classes="cover now pulse" Classes.playing="{Binding IsPlaying}" Width="52" Height="52" CornerRadius="{StaticResource ShapeM}">
             <Panel>
               <PathIcon Data="{StaticResource IconMusic}"/>
-              <Image Source="{Binding CurrentTrack.Cover}" Stretch="UniformToFill"/>
-              <StackPanel Classes="eq" Classes.playing="{Binding IsPlaying}" IsVisible="{Binding IsPlaying}" Orientation="Horizontal"
-                          Spacing="3" Height="20" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,4">
-                <Border Classes="bar b1"/><Border Classes="bar b2"/><Border Classes="bar b3"/>
+              <Image Classes="coverSpin" Classes.playing="{Binding IsPlaying}" Source="{Binding CurrentTrack.Cover}" Stretch="UniformToFill"/>
+              <StackPanel Classes="visualizer" IsVisible="{Binding IsPlaying}" Orientation="Horizontal"
+                          Spacing="2" Height="20" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,4">
+                <Border Classes="b1"/><Border Classes="b2"/><Border Classes="b3"/>
+                <Border Classes="b4"/><Border Classes="b5"/><Border Classes="b6"/>
               </StackPanel>
             </Panel>
           </Border>

@@ -29,3 +29,14 @@ public sealed class RelayCommand : ICommand
     public bool CanExecute(object? parameter) => true;
     public void Execute(object? parameter) => _run();
 }
+
+public sealed class RelayCommand<T> : ICommand
+{
+    private readonly Action<T?> _run;
+    private readonly Func<T?, bool>? _canRun;
+    public RelayCommand(Action<T?> run, Func<T?, bool>? canRun = null) { _run = run; _canRun = canRun; }
+    public event EventHandler? CanExecuteChanged;
+    public bool CanExecute(object? parameter) => _canRun?.Invoke(parameter is T t ? t : default) ?? true;
+    public void Execute(object? parameter) => _run(parameter is T t ? t : default);
+    public void RaiseCanExecuteChanged() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
+}

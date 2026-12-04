@@ -15,6 +15,7 @@ namespace NRMusic.Views;
 
 public partial class MainWindow : Window
 {
+    private static readonly FilePickerFileType JsonFileType = new("JSON playlist") { Patterns = new[] { "*.json" } };
     private readonly MainViewModel _vm = new();
     private readonly DynamicAccent _accent;
     private readonly ListeningStats _stats = new();
@@ -43,10 +44,24 @@ public partial class MainWindow : Window
             var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Папка с музыкой" });
             return folders.FirstOrDefault()?.TryGetLocalPath();
         };
+        _vm.SavePlaylistFile = async () =>
+        {
+            var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+            { Title = "Сохранить плейлист", SuggestedFileName = "playlist.json", FileTypeChoices = new[] { JsonFileType } });
+            return file?.TryGetLocalPath();
+        };
+        _vm.OpenPlaylistFile = async () =>
+        {
+            var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+            { Title = "Открыть плейлист", AllowMultiple = false, FileTypeFilter = new[] { JsonFileType } });
+            return files.FirstOrDefault()?.TryGetLocalPath();
+        };
         _vm.RestoreQueueAndHistory();
         _vm.PropertyChanged += OnVmChanged;
         ActualThemeVariantChanged += (_, _) => UpdateAccent();
         DataContext = _vm;
+        // Плавное появление главных панелей после открытия окна
+        Opened += (_, _) => { LeftPanel.Classes.Add("loaded"); CenterPanel.Classes.Add("loaded"); };
         _mediaKeys = new MediaKeysService(this,
             () => _vm.PlayPauseCommand.Execute(null),
             () => _vm.NextCommand.Execute(null),
@@ -61,8 +76,15 @@ public partial class MainWindow : Window
         }
         _listeningTimer.Tick += (_, _) => RecordListeningSecond();
         _listeningTimer.Start();
-        KeyDown += OnKeyDown;
+        // Tunnel: горячие клавиши перехватываются до ListBox (иначе стрелки съедает список)
+        AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
         UpdateAccent();
+    }
+
+    private void OnSortChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (SortBox.SelectedIndex < 0) return;
+        _vm.TrackSortMode = (SortMode)SortBox.SelectedIndex;
     }
 
     private void OnQueueClick(object? sender, RoutedEventArgs e) => new QueueWindow(_vm).Show(this);
@@ -123,8 +145,37 @@ public partial class MainWindow : Window
 
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.Key != Key.S || !e.KeyModifiers.HasFlag(KeyModifiers.Control) || !e.KeyModifiers.HasFlag(KeyModifiers.Shift)) return;
-        new ListeningStatsWindow(_stats) { DataContext = DataContext }.ShowDialog(this);
+        // Ctrl+Shift+S — статистика
+        if (e.Key == Key.S && e.KeyModifiers.HasFlag(KeyModifiers.Control) && e.KeyModifiers.HasFlag(KeyModifiers.Shift))
+        {
+            new ListeningStatsWindow(_stats) { DataContext = DataContext }.ShowDialog(this);
+            e.Handled = true;
+            return;
+        }
+
+        // Горячие клавиши плеера не работают, когда фокус в поле ввода
+        if (e.Source is TextBox or ComboBox) return;
+
+        switch (e.Key)
+        {
+            case Key.Space:
+                _vm.PlayPauseCommand.Execute(null);
+                break;
+            case Key.Left:
+                _vm.SeekBackwardCommand.Execute(null);
+                break;
+            case Key.Right:
+                _vm.SeekForwardCommand.Execute(null);
+                break;
+            case Key.Up:
+                _vm.VolumeUpCommand.Execute(null);
+                break;
+            case Key.Down:
+                _vm.VolumeDownCommand.Execute(null);
+                break;
+            default:
+                return;
+        }
         e.Handled = true;
     }
 

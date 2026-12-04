@@ -29,8 +29,9 @@ public abstract class CoverItem : ObservableObject
 
 public sealed class PlaylistViewModel : CoverItem
 {
-    public PlaylistViewModel(string name) => Name = name;
-    public string Name { get; }
+    public PlaylistViewModel(string name) => _name = name;
+    private string _name;
+    public string Name { get => _name; set => Set(ref _name, value); }
     public System.Collections.Generic.List<TrackViewModel> Tracks { get; } = new();
 }
 
@@ -56,4 +57,5 @@ public sealed class TrackViewModel : CoverItem
     public ICommand? AddToPlaylistCommand { get; set; }
     public ICommand? AddToQueueCommand { get; set; }
     public ICommand? PlayCommand { get; set; }
+    public ICommand? RemoveFromPlaylistCommand { get; set; }
 }

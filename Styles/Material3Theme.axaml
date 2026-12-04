@@ -63,6 +63,7 @@
       <StreamGeometry x:Key="IconTheme">M12,22C17.52,22 22,17.52 22,12C22,6.48 17.52,2 12,2C6.48,2 2,6.48 2,12C2,17.52 6.48,22 12,22ZM13,4.07C16.94,4.56 20,7.92 20,12C20,16.08 16.94,19.44 13,19.93Z</StreamGeometry>
 
       <StreamGeometry x:Key="IconDownload">M5,20H19V18H5ZM19,9H15V3H9V9H5L12,16Z</StreamGeometry>
+      <StreamGeometry x:Key="IconDelete">M6,19C6,20.1 6.9,21 8,21H16C17.1,21 18,20.1 18,19V7H6V19ZM19,4H15.5L14.5,3H9.5L8.5,4H5V6H19V4Z</StreamGeometry>
 
       <!-- Кнопка M3: контейнер + слой состояния + содержимое -->
       <ControlTemplate x:Key="M3ButtonTemplate" TargetType="Button">
@@ -304,6 +305,167 @@
       <Animation Duration="0:0:0.3" FillMode="Both">
         <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0"/></KeyFrame>
         <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1"/></KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+
+  <!-- ===== НОВЫЕ СТИЛИ ===== -->
+
+  <!-- Анимация входа главной панели (fade + translateY) -->
+  <Style Selector="Border.mainPanel">
+    <Setter Property="Opacity" Value="0"/>
+    <Setter Property="RenderTransform" Value="translateY(24px)"/>
+    <Setter Property="Transitions">
+      <Transitions>
+        <DoubleTransition Property="Opacity" Duration="0:0:0.35" Easing="CubicEaseOut"/>
+        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.4" Easing="CubicEaseOut"/>
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="Border.mainPanel.loaded">
+    <Setter Property="Opacity" Value="1"/>
+    <Setter Property="RenderTransform" Value="translateY(0px)"/>
+  </Style>
+
+  <!-- Карточка: скругление, тень, подъём при наведении -->
+  <Style Selector="Border.card">
+    <Setter Property="CornerRadius" Value="{StaticResource ShapeXL}"/>
+    <Setter Property="Background" Value="{DynamicResource SurfaceContainerBrush}"/>
+    <Setter Property="BoxShadow" Value="0 2 8 0 #20000000"/>
+    <Setter Property="RenderTransform" Value="none"/>
+    <Setter Property="Transitions">
+      <Transitions>
+        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.18" Easing="CubicEaseOut"/>
+        <BoxShadowTransition Property="BoxShadow" Duration="0:0:0.18"/>
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="Border.card:pointerover">
+    <Setter Property="RenderTransform" Value="translateY(-2px)"/>
+    <Setter Property="BoxShadow" Value="0 6 20 0 #38000000"/>
+  </Style>
+
+  <!-- Визуализатор: 6 баров b1–b6 (пульсирующие анимации) -->
+  <Style Selector="StackPanel.visualizer Border">
+    <Setter Property="Width" Value="3"/>
+    <Setter Property="MinHeight" Value="4"/>
+    <Setter Property="CornerRadius" Value="2"/>
+    <Setter Property="VerticalAlignment" Value="Bottom"/>
+    <Setter Property="Background" Value="{DynamicResource PrimaryBrush}"/>
+  </Style>
+  <Style Selector="StackPanel.visualizer Border.b1">
+    <Style.Animations>
+      <Animation Duration="0:0:0.5" IterationCount="Infinite" PlaybackDirection="Alternate" Easing="SineEaseInOut">
+        <KeyFrame Cue="0%"><Setter Property="Height" Value="4"/></KeyFrame>
+        <KeyFrame Cue="100%"><Setter Property="Height" Value="20"/></KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+  <Style Selector="StackPanel.visualizer Border.b2">
+    <Style.Animations>
+      <Animation Duration="0:0:0.38" IterationCount="Infinite" PlaybackDirection="Alternate" Easing="SineEaseInOut">
+        <KeyFrame Cue="0%"><Setter Property="Height" Value="6"/></KeyFrame>
+        <KeyFrame Cue="100%"><Setter Property="Height" Value="18"/></KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+  <Style Selector="StackPanel.visualizer Border.b3">
+    <Style.Animations>
+      <Animation Duration="0:0:0.6" IterationCount="Infinite" PlaybackDirection="Alternate" Easing="SineEaseInOut">
+        <KeyFrame Cue="0%"><Setter Property="Height" Value="8"/></KeyFrame>
+        <KeyFrame Cue="100%"><Setter Property="Height" Value="22"/></KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+  <Style Selector="StackPanel.visualizer Border.b4">
+    <Style.Animations>
+      <Animation Duration="0:0:0.44" IterationCount="Infinite" PlaybackDirection="Alternate" Easing="SineEaseInOut">
+        <KeyFrame Cue="0%"><Setter Property="Height" Value="5"/></KeyFrame>
+        <KeyFrame Cue="100%"><Setter Property="Height" Value="16"/></KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+  <Style Selector="StackPanel.visualizer Border.b5">
+    <Style.Animations>
+      <Animation Duration="0:0:0.55" IterationCount="Infinite" PlaybackDirection="Alternate" Easing="SineEaseInOut">
+        <KeyFrame Cue="0%"><Setter Property="Height" Value="7"/></KeyFrame>
+        <KeyFrame Cue="100%"><Setter Property="Height" Value="19"/></KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+  <Style Selector="StackPanel.visualizer Border.b6">
+    <Style.Animations>
+      <Animation Duration="0:0:0.42" IterationCount="Infinite" PlaybackDirection="Alternate" Easing="SineEaseInOut">
+        <KeyFrame Cue="0%"><Setter Property="Height" Value="4"/></KeyFrame>
+        <KeyFrame Cue="100%"><Setter Property="Height" Value="14"/></KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+
+  <!-- Выделенный трек: акцентный фон (override поверх ListBox.tracks) -->
+  <Style Selector="ListBox.tracks ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource PrimaryContainerBrush}"/>
+  </Style>
+  <Style Selector="ListBox.tracks ListBoxItem:selected TextBlock.title">
+    <Setter Property="Foreground" Value="{DynamicResource OnPrimaryContainerBrush}"/>
+  </Style>
+
+  <!-- Разделитель -->
+  <Style Selector="Border.divider">
+    <Setter Property="Height" Value="1"/>
+    <Setter Property="Background" Value="{DynamicResource OutlineVariantBrush}"/>
+    <Setter Property="Margin" Value="0,6"/>
+  </Style>
+
+  <!-- Мелкая подпись / метаданные -->
+  <Style Selector="TextBlock.caption">
+    <Setter Property="FontSize" Value="11"/>
+    <Setter Property="Foreground" Value="{DynamicResource OnSurfaceVariantBrush}"/>
+    <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+    <Setter Property="Opacity" Value="0.8"/>
+  </Style>
+
+  <!-- Кнопка удаления (красная) -->
+  <Style Selector=":is(Button).m3.delete">
+    <Setter Property="Background" Value="#FFB4AB"/>
+    <Setter Property="Foreground" Value="#690005"/>
+    <Setter Property="CornerRadius" Value="{StaticResource ShapeFull}"/>
+  </Style>
+  <Style Selector=":is(Button).m3.delete:pointerover /template/ Border#container">
+    <Setter Property="Background" Value="#FF897A"/>
+  </Style>
+
+  <!-- Пульсирующая обводка играющей обложки -->
+  <Style Selector="Border.now.playing.pulse">
+    <Style.Animations>
+      <Animation Duration="0:0:1.4" IterationCount="Infinite" PlaybackDirection="Alternate" Easing="SineEaseInOut">
+        <KeyFrame Cue="0%"><Setter Property="BoxShadow" Value="0 0 0 0 #00D0BCFF"/></KeyFrame>
+        <KeyFrame Cue="100%"><Setter Property="BoxShadow" Value="0 0 0 6 #60D0BCFF"/></KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+
+  <!-- Вращение обложки в плеере, пока играет трек -->
+  <Style Selector="Image.coverSpin">
+    <Setter Property="RenderTransform"><RotateTransform Angle="0"/></Setter>
+    <Setter Property="RenderTransformOrigin" Value="50%,50%"/>
+  </Style>
+  <Style Selector="Image.coverSpin.playing">
+    <Style.Animations>
+      <Animation Duration="0:0:20" IterationCount="Infinite">
+        <KeyFrame Cue="0%"><Setter Property="RotateTransform.Angle" Value="0"/></KeyFrame>
+        <KeyFrame Cue="100%"><Setter Property="RotateTransform.Angle" Value="360"/></KeyFrame>
+      </Animation>
+    </Style.Animations>
+  </Style>
+
+  <!-- Анимация входа элементов плейлистов -->
+  <Style Selector="ListBox.playlists ListBoxItem">
+    <Setter Property="RenderTransform"><TranslateTransform/></Setter>
+    <Style.Animations>
+      <Animation Duration="0:0:0.25" FillMode="Both" Easing="CubicEaseOut">
+        <KeyFrame Cue="0%"><Setter Property="Opacity" Value="0"/><Setter Property="TranslateTransform.X" Value="-12"/></KeyFrame>
+        <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1"/><Setter Property="TranslateTransform.X" Value="0"/></KeyFrame>
       </Animation>
     </Style.Animations>
   </Style>

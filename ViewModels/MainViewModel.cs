@@ -14,6 +14,8 @@ using NRMusic.Services;
 
 namespace NRMusic.ViewModels;
 
+public enum SortMode { Default, Title, Artist, Duration }
+
 public sealed partial class MainViewModel : ObservableObject
 {
     private static readonly string[] AudioExtensions = { ".mp3", ".flac", ".wav", ".ogg", ".m4a" };
@@ -21,10 +23,40 @@ public sealed partial class MainViewModel : ObservableObject
 
     public Func<Task<string?>>? PickImage { get; set; }
     public Func<Task<string?>>? PickFolder { get; set; }
+    public Func<Task<string?>>? SavePlaylistFile { get; set; }
+    public Func<Task<string?>>? OpenPlaylistFile { get; set; }
 
     public ObservableCollection<SectionViewModel> Sections { get; }
     public ObservableCollection<PlaylistViewModel> Playlists { get; } = new();
     public ObservableCollection<TrackViewModel> VisibleTracks { get; } = new();
+    public ObservableCollection<TrackViewModel> SimilarTracks { get; } = new();
+
+    // Сортировка
+    public List<string> SortOptions { get; } = new() { "По умолчанию", "По названию", "По исполнителю", "По длительности" };
+    private SortMode _trackSortMode;
+    public SortMode TrackSortMode
+    {
+        get => _trackSortMode;
+        set { if (Set(ref _trackSortMode, value)) Refresh(); }
+    }
+
+    // Статистика профиля
+    public int TotalTracksCount => _library.Count;
+    public string TotalListeningText
+    {
+        get
+        {
+            var total = TimeSpan.FromSeconds(_library.Sum(t => t.Duration.TotalSeconds));
+            return total.TotalHours >= 1
+                ? $"{(int)total.TotalHours} ч {total.Minutes} мин"
+                : $"{total.Minutes} мин";
+        }
+    }
+    public int LikedTracksCount => _library.Count(t => t.IsLiked);
+
+    // Похожие треки
+    private bool _showSimilar;
+    public bool ShowSimilar { get => _showSimilar; private set => Set(ref _showSimilar, value); }
 
     public ICommand ChangeAvatarCommand { get; }
     public ICommand CreatePlaylistCommand { get; }
@@ -38,6 +70,17 @@ public sealed partial class MainViewModel : ObservableObject
     public ICommand RegisterCommand { get; }
     public ICommand LyricsCommand { get; }
     public ICommand RetryLyricsCommand { get; }
+
+    // Новые команды
+    public ICommand RenamePlaylistCommand { get; private set; } = null!;
+    public ICommand DeletePlaylistCommand { get; private set; } = null!;
+    public ICommand AddAllToQueueCommand { get; private set; } = null!;
+    public ICommand SeekBackwardCommand { get; private set; } = null!;
+    public ICommand SeekForwardCommand { get; private set; } = null!;
+    public ICommand VolumeUpCommand { get; private set; } = null!;
+    public ICommand VolumeDownCommand { get; private set; } = null!;
+    public ICommand ExportPlaylistCommand { get; private set; } = null!;
+    public ICommand ImportPlaylistCommand { get; private set; } = null!;
 
     private AudioPlayer? _player;
     private List<TrackViewModel> _queue = new();
@@ -121,10 +164,85 @@ public sealed partial class MainViewModel : ObservableObject
         LyricsCommand = new RelayCommand(() => { ShowLyrics = !ShowLyrics; if (ShowLyrics) LoadLyrics(); });
         RetryLyricsCommand = new RelayCommand(LoadLyrics);
 
+        RenamePlaylistCommand = new RelayCommand<string>(name =>
+        {
+            if (SelectedPlaylist is null || string.IsNullOrWhiteSpace(name)) return;
+            SelectedPlaylist.Name = name.Trim();
+            Raise(nameof(Header));
+            Save();
+        });
+        DeletePlaylistCommand = new RelayCommand(() =>
+        {
+            if (SelectedPlaylist is null) return;
+            Playlists.Remove(SelectedPlaylist);
+            SelectedPlaylist = Playlists.Count > 0 ? Playlists[0] : null;
+            Save();
+        });
+        AddAllToQueueCommand = new RelayCommand(() =>
+        {
+            foreach (var t in VisibleTracks) AddToQueue(t);
+        });
+        SeekBackwardCommand = new RelayCommand(() => SeekRelative(-5));
+        SeekForwardCommand = new RelayCommand(() => SeekRelative(5));
+        VolumeUpCommand = new RelayCommand(() => Volume = Math.Min(100, Volume + 5));
+        VolumeDownCommand = new RelayCommand(() => Volume = Math.Max(0, Volume - 5));
+        ExportPlaylistCommand = new RelayCommand(async () =>
+        {
+            if (SelectedPlaylist is null) return;
+            var path = await Pick(SavePlaylistFile);
+            if (path is not null) PlaylistIoService.ExportPlaylist(SelectedPlaylist, path);
+        });
+        ImportPlaylistCommand = new RelayCommand(async () =>
+        {
+            var path = await Pick(OpenPlaylistFile);
+            if (path is not null) { PlaylistIoService.ImportPlaylist(path, this); Save(); }
+        });
+
         Restore();
         InitPlayer();
         _selectedSection = Sections[0];
         Refresh();
+        PopulateSimilar();
+    }
+
+    public void SeekRelative(double seconds)
+    {
+        var newPos = Math.Clamp(Position + seconds, 0, Duration);
+        Position = newPos;
+    }
+
+    /// Найти трек по FilePath или создать новый через TagReader.
+    public TrackViewModel FindOrCreateTrack(string filePath, string title = "", string artist = "", double seconds = 0)
+    {
+        var existing = _library.FirstOrDefault(t => string.Equals(t.FilePath, filePath, StringComparison.OrdinalIgnoreCase));
+        if (existing is not null) return existing;
+        TrackData d;
+        if (File.Exists(filePath) && string.IsNullOrEmpty(title))
+            d = TagReader.Read(filePath);
+        else
+            d = new TrackData { Path = filePath, Title = string.IsNullOrEmpty(title) ? Path.GetFileNameWithoutExtension(filePath) : title, Artist = artist, Seconds = seconds };
+        var t = Create(d);
+        _library.Add(t);
+        return t;
+    }
+
+    public void AddPlaylist(PlaylistViewModel playlist)
+    {
+        Playlists.Add(playlist);
+        SelectedPlaylist = playlist;
+    }
+
+    private void PopulateSimilar()
+    {
+        SimilarTracks.Clear();
+        if (CurrentTrack is null) { ShowSimilar = false; return; }
+        var artist = CurrentTrack.Artist;
+        var similar = _library
+            .Where(t => t != CurrentTrack && string.Equals(t.Artist, artist, StringComparison.OrdinalIgnoreCase))
+            .Take(6)
+            .ToList();
+        foreach (var t in similar) SimilarTracks.Add(t);
+        ShowSimilar = SimilarTracks.Count > 0;
     }
 
     private void InitPlayer()
@@ -260,6 +378,11 @@ public sealed partial class MainViewModel : ObservableObject
         });
         t.AddToQueueCommand = new RelayCommand(() => AddToQueue(t));
         t.PlayCommand = new RelayCommand(() => PlayTrack(t));
+        t.RemoveFromPlaylistCommand = new RelayCommand(() =>
+        {
+            var p = SelectedPlaylist;
+            if (p is not null && p.Tracks.Remove(t)) { Refresh(); Save(); }
+        });
         return t;
     }
 
@@ -288,7 +411,17 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
     public string Header => SelectedPlaylist?.Name ?? SelectedSection?.Name ?? "Все треки";
-    public string TrackCountText => $"Треков: {VisibleTracks.Count}";
+    public string TrackCountText
+    {
+        get
+        {
+            var total = TimeSpan.FromSeconds(VisibleTracks.Sum(t => t.Duration.TotalSeconds));
+            var dur = total.TotalHours >= 1
+                ? $"{(int)total.TotalHours} ч {total.Minutes} мин"
+                : $"{total.Minutes} мин {total.Seconds} с";
+            return $"Треков: {VisibleTracks.Count} · {dur}";
+        }
+    }
     public string? AccentSource => SelectedPlaylist?.CoverPath ?? CurrentTrack?.CoverPath;
     private TrackViewModel? _selectedTrack;
     public TrackViewModel? SelectedTrack { get => _selectedTrack; set => Set(ref _selectedTrack, value); }
@@ -331,6 +464,7 @@ public sealed partial class MainViewModel : ObservableObject
         Status = ok ? "" : _player is null ? "Плеер LibVLC не запущен" : "Файл не найден или не открывается";
         foreach (var n in new[] { nameof(Position), nameof(PositionText), nameof(HasTrack), nameof(IsCurrentLiked), nameof(Duration), nameof(DurationText), nameof(AccentSource) }) Raise(n);
         if (ShowLyrics) LoadLyrics();
+        PopulateSimilar();
     }
 
     private void Step(int direction)
@@ -350,9 +484,16 @@ public sealed partial class MainViewModel : ObservableObject
             : SelectedSection?.Name == "Избранное" ? _library.Where(t => t.IsLiked)
             : SelectedSection?.Name == "Папки" ? _library.OrderBy(t => t.FilePath)
             : _library;
-        var list = source.Where(t => SearchText.Length == 0
+        var filtered = source.Where(t => SearchText.Length == 0
             || t.Title.Contains(SearchText, StringComparison.OrdinalIgnoreCase)
-            || t.Artist.Contains(SearchText, StringComparison.OrdinalIgnoreCase)).ToList();
+            || t.Artist.Contains(SearchText, StringComparison.OrdinalIgnoreCase));
+        var list = TrackSortMode switch
+        {
+            SortMode.Title    => filtered.OrderBy(t => t.Title, StringComparer.OrdinalIgnoreCase).ToList(),
+            SortMode.Artist   => filtered.OrderBy(t => t.Artist, StringComparer.OrdinalIgnoreCase).ToList(),
+            SortMode.Duration => filtered.OrderBy(t => t.Duration).ToList(),
+            _                 => filtered.ToList()
+        };
         if (!list.SequenceEqual(VisibleTracks))
         {
             VisibleTracks.Clear();
@@ -360,5 +501,8 @@ public sealed partial class MainViewModel : ObservableObject
         }
         Raise(nameof(Header));
         Raise(nameof(TrackCountText));
+        Raise(nameof(TotalTracksCount));
+        Raise(nameof(LikedTracksCount));
+        Raise(nameof(TotalListeningText));
     }
 }
