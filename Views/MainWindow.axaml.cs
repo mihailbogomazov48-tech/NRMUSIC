@@ -83,8 +83,8 @@ public partial class MainWindow : Window
 
     private void OnSortChanged(object? sender, SelectionChangedEventArgs e)
     {
-        if (SortBox.SelectedIndex < 0) return;
-        _vm.TrackSortMode = (SortMode)SortBox.SelectedIndex;
+        if (sender is not ComboBox sortBox || sortBox.SelectedIndex < 0) return;
+        _vm.TrackSortMode = (SortMode)sortBox.SelectedIndex;
     }
 
     private void OnQueueClick(object? sender, RoutedEventArgs e) => new QueueWindow(_vm).Show(this);
