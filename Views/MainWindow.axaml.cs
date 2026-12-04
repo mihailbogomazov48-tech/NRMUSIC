@@ -87,10 +87,6 @@ public partial class MainWindow : Window
         _vm.TrackSortMode = (SortMode)sortBox.SelectedIndex;
     }
 
-    private void OnQueueClick(object? sender, RoutedEventArgs e) => new QueueWindow(_vm).Show(this);
-
-    private void OnRecentClick(object? sender, RoutedEventArgs e) => new RecentWindow(_vm).Show(this);
-
     private void OnSettingsClick(object? sender, RoutedEventArgs e) => OpenSettings();
 
     private void OnBigLyricsClick(object? sender, RoutedEventArgs e)

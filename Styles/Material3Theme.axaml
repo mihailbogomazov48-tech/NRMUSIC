@@ -409,6 +409,17 @@
     <Setter Property="Foreground" Value="{DynamicResource OnPrimaryContainerBrush}"/>
   </Style>
 
+  <!-- Вкладки центральной панели (Треки / Очередь / Недавние) -->
+  <Style Selector="Button.m3.tab">
+    <Setter Property="Padding" Value="18,0"/>
+    <Setter Property="MinHeight" Value="36"/>
+    <Setter Property="Height" Value="36"/>
+  </Style>
+  <Style Selector="Button.m3.tab.active">
+    <Setter Property="Background" Value="{DynamicResource SecondaryContainerBrush}"/>
+    <Setter Property="Foreground" Value="{DynamicResource OnSecondaryContainerBrush}"/>
+  </Style>
+
   <!-- Разделитель -->
   <Style Selector="Border.divider">
     <Setter Property="Height" Value="1"/>

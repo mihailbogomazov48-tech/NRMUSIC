@@ -16,6 +16,8 @@ namespace NRMusic.ViewModels;
 
 public enum SortMode { Default, Title, Artist, Duration }
 
+public enum CenterTabKind { Tracks, Queue, Recent }
+
 public sealed partial class MainViewModel : ObservableObject
 {
     private static readonly string[] AudioExtensions = { ".mp3", ".flac", ".wav", ".ogg", ".m4a" };
@@ -39,6 +41,26 @@ public sealed partial class MainViewModel : ObservableObject
         get => _trackSortMode;
         set { if (Set(ref _trackSortMode, value)) Refresh(); }
     }
+
+    // Вкладки центральной панели: Треки / Очередь / Недавние
+    private CenterTabKind _centerTab = CenterTabKind.Tracks;
+    public CenterTabKind CenterTab
+    {
+        get => _centerTab;
+        private set
+        {
+            if (!Set(ref _centerTab, value)) return;
+            ShowSimilar = value == CenterTabKind.Tracks && SimilarTracks.Count > 0;
+            Raise(nameof(IsTracksTab)); Raise(nameof(IsQueueTab)); Raise(nameof(IsRecentTab));
+        }
+    }
+    public bool IsTracksTab => CenterTab == CenterTabKind.Tracks;
+    public bool IsQueueTab => CenterTab == CenterTabKind.Queue;
+    public bool IsRecentTab => CenterTab == CenterTabKind.Recent;
+    public ICommand ShowTracksTabCommand => _showTracksTab ??= new RelayCommand(() => CenterTab = CenterTabKind.Tracks);
+    public ICommand ShowQueueTabCommand => _showQueueTab ??= new RelayCommand(() => { CenterTab = CenterTabKind.Queue; });
+    public ICommand ShowRecentTabCommand => _showRecentTab ??= new RelayCommand(() => { CenterTab = CenterTabKind.Recent; RefreshRecent(); });
+    private ICommand? _showTracksTab, _showQueueTab, _showRecentTab;
 
     // Статистика профиля
     public int TotalTracksCount => _library.Count;
