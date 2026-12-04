@@ -74,7 +74,7 @@ public static class DownloadService
         return result;
     }
 
-    private static async Task SaveFileAsync(string url, string target)
+    internal static async Task SaveFileAsync(string url, string target)
     {
         var part = target + ".part";
         try

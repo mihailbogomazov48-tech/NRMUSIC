@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
@@ -14,6 +15,12 @@ public sealed class OnlineItemViewModel
         Title = release.Title.Length > 0 ? release.Title : release.Id;
         Details = $"{release.Creator}  •  {release.License}";
         DownloadCommand = new RelayCommand(() => download(release));
+    }
+    public OnlineItemViewModel(string title, string details, Action download)
+    {
+        Title = title;
+        Details = details;
+        DownloadCommand = new RelayCommand(download);
     }
     public string Title { get; }
     public string Details { get; }
@@ -119,15 +126,49 @@ public sealed partial class MainViewModel
                 return;
             }
 
-            OnlineMessage = "Ищу релизы Creative Commons в Internet Archive…";
+            OnlineMessage = "Ищу треки Creative Commons…";
             var found = await DownloadService.SearchAsync(OnlineQuery);
             foreach (var release in found) OnlineResults.Add(new OnlineItemViewModel(release, Download));
-            OnlineMessage = found.Count == 0 ? "Ничего не найдено." : $"Найдено: {found.Count}";
+
+            var jamendo = new List<JamendoTrack>();
+            bool jamendoFailed = false;
+            if (!string.IsNullOrWhiteSpace(JamendoClientId))
+            {
+                try { jamendo = await JamendoService.SearchAsync(OnlineQuery, JamendoClientId); }
+                catch (Exception) { jamendoFailed = true; }
+            }
+            foreach (var track in jamendo)
+                OnlineResults.Add(new OnlineItemViewModel(track.Title, $"{track.Artist}  •  Jamendo  •  {track.License}", () => DownloadJamendo(track)));
+
+            var total = found.Count + jamendo.Count;
+            OnlineMessage = total == 0
+                ? "Ничего не найдено." + (string.IsNullOrWhiteSpace(JamendoClientId) ? " Чтобы искать на Jamendo, укажите client_id в настройках." : "")
+                : $"Найдено: {total} (Internet Archive: {found.Count}, Jamendo: {jamendo.Count})"
+                  + (jamendoFailed ? ". Jamendo не ответил: проверьте client_id в настройках." : "");
         }
         catch (InvalidOperationException e) { OnlineMessage = e.Message; }
         catch (Exception) { OnlineMessage = "Не удалось скачать/найти. Проверьте ссылку, подключение и доступное место."; }
         finally { IsBusy = false; }
     });
+
+    /// client_id для Jamendo (из настроек).
+    public string JamendoClientId { get; set; } = "";
+
+    private async void DownloadJamendo(JamendoTrack track)
+    {
+        if (IsBusy) { OnlineMessage = "Дождитесь окончания текущей загрузки."; return; }
+        IsBusy = true;
+        try
+        {
+            var data = await JamendoService.DownloadAsync(track, new Progress<string>(m => { if (IsBusy) OnlineMessage = m; }));
+            if (_library.All(t => t.FilePath != data.Path)) _library.Add(Create(data));
+            Refresh();
+            Save();
+            OnlineMessage = $"Скачано: {track.Title}. Файл в Music\\NRMusic\\Jamendo.";
+        }
+        catch (Exception) { OnlineMessage = "Не удалось скачать трек с Jamendo. Проверьте подключение и место на диске."; }
+        finally { IsBusy = false; }
+    }
 
     private async void Download(OnlineRelease release)
     {

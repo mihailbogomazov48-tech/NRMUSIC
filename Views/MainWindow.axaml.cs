@@ -32,6 +32,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         _accent = new DynamicAccent(this);
         _preferences = PreferencesService.Load();
+        _vm.JamendoClientId = _preferences.JamendoClientId;
         RequestedThemeVariant = _preferences.Theme == "Light" ? Avalonia.Styling.ThemeVariant.Light : Avalonia.Styling.ThemeVariant.Dark;
         _vm.PickImage = async () =>
         {
@@ -108,8 +109,10 @@ public partial class MainWindow : Window
 
     private void ShowSettingsTab()
     {
-        SettingsHost.Content = new SettingsWindow(_preferences, (theme, snow, animations, compact, font, opacity, background) =>
+        SettingsHost.Content = new SettingsWindow(_preferences, (theme, snow, animations, compact, font, opacity, background, jamendoId) =>
         {
+            _preferences.JamendoClientId = jamendoId;
+            _vm.JamendoClientId = jamendoId;
             _preferences.Theme = theme;
             _preferences.SnowMode = snow;
             _preferences.AnimationsEnabled = animations;

@@ -15,6 +15,7 @@ public sealed class AppPreferences
     public double LyricsFontSize { get; set; } = 18;
     public double LyricsOpacity { get; set; } = 0.96;
     public string BackgroundImage { get; set; } = "";
+    public string JamendoClientId { get; set; } = "";
 }
 
 public static class PreferencesService
