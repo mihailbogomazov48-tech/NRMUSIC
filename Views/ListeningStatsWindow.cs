@@ -8,17 +8,11 @@ using NRMusic.Services;
 
 namespace NRMusic.Views;
 
-public sealed class ListeningStatsWindow : Window
+/// Статистика прослушивания во вкладке главного окна (раньше — отдельное окно).
+public sealed class ListeningStatsWindow : UserControl
 {
     public ListeningStatsWindow(ListeningStats stats)
     {
-        Title = "Статистика прослушивания — NRMusic";
-        Width = 520;
-        Height = 560;
-        MinWidth = 420;
-        MinHeight = 360;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner;
-
         var items = stats.MostPlayed;
         var content = new StackPanel { Margin = new Thickness(24), Spacing = 14 };
         content.Children.Add(new TextBlock
@@ -53,11 +47,7 @@ public sealed class ListeningStatsWindow : Window
                 }
             });
         content.Children.Add(list);
-
-        var close = new Button { Content = "Закрыть", HorizontalAlignment = HorizontalAlignment.Right, MinWidth = 100 };
-        close.Click += (_, _) => Close();
-        content.Children.Add(close);
-        Content = content;
+        Content = new ScrollViewer { Content = content };
     }
 
     private static string Format(TimeSpan value) => value.TotalHours >= 1

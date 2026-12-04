@@ -12,7 +12,8 @@
     <!-- ЛЕВАЯ ПАНЕЛЬ -->
     <Border x:Name="LeftPanel" Classes="mainPanel" Grid.Column="0" Grid.Row="0" Margin="12,12,0,12" Padding="12"
             CornerRadius="{StaticResource ShapeXXL}" Background="{DynamicResource SurfaceContainerLowBrush}">
-      <Grid RowDefinitions="Auto,Auto,Auto,Auto,*,Auto">
+      <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+      <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
 
         <StackPanel Spacing="8" HorizontalAlignment="Stretch">
           <Border Classes="cover" Width="72" Height="72" CornerRadius="999" HorizontalAlignment="Center">
@@ -84,7 +85,7 @@
         <Border Grid.Row="2" Height="1" Margin="12,12" Background="{DynamicResource OutlineVariantBrush}"/>
         <TextBlock Grid.Row="3" Classes="sub" Margin="12,0,0,6" Text="Плейлисты"/>
 
-        <ListBox Grid.Row="4" Classes="playlists" ItemsSource="{Binding Playlists}" SelectedItem="{Binding SelectedPlaylist}"
+        <ListBox Grid.Row="4" Classes="playlists" MaxHeight="260" ItemsSource="{Binding Playlists}" SelectedItem="{Binding SelectedPlaylist}"
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled">
           <ListBox.ItemTemplate>
             <DataTemplate x:DataType="vm:PlaylistViewModel">
@@ -111,6 +112,7 @@
           <TextBlock Classes="caption" HorizontalAlignment="Center" Text="{Binding AppVersionText}" TextWrapping="Wrap" TextAlignment="Center"/>
         </StackPanel>
       </Grid>
+      </ScrollViewer>
     </Border>
 
     <!-- ЦЕНТР -->
@@ -259,6 +261,9 @@
           <Button Classes="m3 tab" Classes.active="{Binding IsTracksTab}" Content="Треки" Command="{Binding ShowTracksTabCommand}"/>
           <Button Classes="m3 tab" Classes.active="{Binding IsQueueTab}" Content="Очередь" Command="{Binding ShowQueueTabCommand}"/>
           <Button Classes="m3 tab" Classes.active="{Binding IsRecentTab}" Content="Недавние" Command="{Binding ShowRecentTabCommand}"/>
+          <Button Classes="m3 tab" Classes.active="{Binding IsLyricsTab}" Content="Текст" Click="OnLyricsTabClick"/>
+          <Button Classes="m3 tab" Classes.active="{Binding IsStatsTab}" Content="Статистика" Click="OnStatsTabClick"/>
+          <Button Classes="m3 tab" Classes.active="{Binding IsSettingsTab}" Content="Настройки" Click="OnSettingsTabClick"/>
         </StackPanel>
         <ListBox Grid.Row="1" Classes="tracks" IsVisible="{Binding IsTracksTab}" ItemsSource="{Binding VisibleTracks}" SelectedItem="{Binding SelectedTrack}"
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled">
@@ -290,6 +295,11 @@
             </DataTemplate>
           </ListBox.ItemTemplate>
         </ListBox>
+
+        <!-- Вкладки-содержимое: текст песни, статистика, настройки (контент создаётся в code-behind) -->
+        <ContentControl x:Name="LyricsHost" Grid.Row="1" IsVisible="{Binding IsLyricsTab}"/>
+        <ContentControl x:Name="StatsHost" Grid.Row="1" IsVisible="{Binding IsStatsTab}"/>
+        <ContentControl x:Name="SettingsHost" Grid.Row="1" IsVisible="{Binding IsSettingsTab}"/>
 
         <!-- Очередь -->
         <ListBox Grid.Row="1" Classes="tracks" IsVisible="{Binding IsQueueTab}" ItemsSource="{Binding QueueItems}"

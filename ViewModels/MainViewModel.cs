@@ -16,7 +16,7 @@ namespace NRMusic.ViewModels;
 
 public enum SortMode { Default, Title, Artist, Duration }
 
-public enum CenterTabKind { Tracks, Queue, Recent }
+public enum CenterTabKind { Tracks, Queue, Recent, Lyrics, Stats, Settings }
 
 public sealed partial class MainViewModel : ObservableObject
 {
@@ -65,11 +65,16 @@ public sealed partial class MainViewModel : ObservableObject
             if (!Set(ref _centerTab, value)) return;
             ShowSimilar = value == CenterTabKind.Tracks && SimilarTracks.Count > 0;
             Raise(nameof(IsTracksTab)); Raise(nameof(IsQueueTab)); Raise(nameof(IsRecentTab));
+            Raise(nameof(IsLyricsTab)); Raise(nameof(IsStatsTab)); Raise(nameof(IsSettingsTab));
         }
     }
+    public void ShowTab(CenterTabKind tab) => CenterTab = tab;
     public bool IsTracksTab => CenterTab == CenterTabKind.Tracks;
     public bool IsQueueTab => CenterTab == CenterTabKind.Queue;
     public bool IsRecentTab => CenterTab == CenterTabKind.Recent;
+    public bool IsLyricsTab => CenterTab == CenterTabKind.Lyrics;
+    public bool IsStatsTab => CenterTab == CenterTabKind.Stats;
+    public bool IsSettingsTab => CenterTab == CenterTabKind.Settings;
     public ICommand ShowTracksTabCommand => _showTracksTab ??= new RelayCommand(() => CenterTab = CenterTabKind.Tracks);
     public ICommand ShowQueueTabCommand => _showQueueTab ??= new RelayCommand(() => { CenterTab = CenterTabKind.Queue; });
     public ICommand ShowRecentTabCommand => _showRecentTab ??= new RelayCommand(() => { CenterTab = CenterTabKind.Recent; RefreshRecent(); });

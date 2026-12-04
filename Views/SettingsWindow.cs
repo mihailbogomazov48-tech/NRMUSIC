@@ -7,13 +7,11 @@ using NRMusic.Services;
 
 namespace NRMusic.Views;
 
-public sealed class SettingsWindow : Window
+/// Настройки во вкладке главного окна (раньше — отдельное окно).
+public sealed class SettingsWindow : UserControl
 {
     public SettingsWindow(AppPreferences preferences, Action<string, string, bool, bool, double, double, string> apply)
     {
-        Title = "Настройки NRMusic";
-        Width = 600; Height = 560; MinWidth = 440; MinHeight = 400;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner;
         var theme = new ComboBox { ItemsSource = new[] { "Dark", "Light" }, SelectedItem = preferences.Theme, MinWidth = 160 };
         var snowValue = preferences.SnowMode switch { "Off" => "Выкл", "Always" => "Всегда", _ => "После 5 минут" };
         var snow = new ComboBox { ItemsSource = new[] { "Выкл", "После 5 минут", "Всегда" }, SelectedItem = snowValue, MinWidth = 160 };
@@ -38,10 +36,8 @@ public sealed class SettingsWindow : Window
         {
             "Выкл" => "Off", "Всегда" => "Always", _ => "AfterFiveMinutes"
         }, animations.IsChecked == true, compact.IsChecked == true, font.Value, opacity.Value, background.Text ?? "");
-        save.Click += (_, _) => Close();
         content.Children.Add(save);
         Content = new ScrollViewer { Content = content };
-        KeyDown += (_, e) => { if (e.Key == Avalonia.Input.Key.Escape) Close(); };
     }
 
     private static Grid Row(string label, Control control)

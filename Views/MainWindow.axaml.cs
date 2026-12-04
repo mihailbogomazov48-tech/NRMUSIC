@@ -87,17 +87,28 @@ public partial class MainWindow : Window
         _vm.TrackSortMode = (SortMode)sortBox.SelectedIndex;
     }
 
-    private void OnSettingsClick(object? sender, RoutedEventArgs e) => OpenSettings();
+    private void OnSettingsClick(object? sender, RoutedEventArgs e) => ShowSettingsTab();
+    private void OnSettingsTabClick(object? sender, RoutedEventArgs e) => ShowSettingsTab();
+    private void OnStatsTabClick(object? sender, RoutedEventArgs e) => ShowStatsTab();
+    private void OnLyricsTabClick(object? sender, RoutedEventArgs e) => ShowLyricsTab();
+    private void OnBigLyricsClick(object? sender, RoutedEventArgs e) => ShowLyricsTab();
 
-    private void OnBigLyricsClick(object? sender, RoutedEventArgs e)
+    private void ShowLyricsTab()
     {
         if (_vm.CurrentTrack is null) return;
-        new LyricsWindow(_vm.CurrentTrack.Title, _vm.CurrentTrack.Artist, _vm.Lyrics).Show(this);
+        LyricsHost.Content = new LyricsWindow(_vm.CurrentTrack.Title, _vm.CurrentTrack.Artist, _vm.Lyrics);
+        _vm.ShowTab(CenterTabKind.Lyrics);
     }
 
-    private void OpenSettings()
+    private void ShowStatsTab()
     {
-        var window = new SettingsWindow(_preferences, (theme, snow, animations, compact, font, opacity, background) =>
+        StatsHost.Content = new ListeningStatsWindow(_stats);
+        _vm.ShowTab(CenterTabKind.Stats);
+    }
+
+    private void ShowSettingsTab()
+    {
+        SettingsHost.Content = new SettingsWindow(_preferences, (theme, snow, animations, compact, font, opacity, background) =>
         {
             _preferences.Theme = theme;
             _preferences.SnowMode = snow;
@@ -111,8 +122,9 @@ public partial class MainWindow : Window
             if (snow == "Off") { _snowUnlocked = false; _snow.IsSnowing = false; }
             else if (snow == "Always") { _snowUnlocked = true; _snow.IsSnowing = true; }
             StatusText("Настройки сохранены.");
+            _vm.ShowTab(CenterTabKind.Tracks);
         });
-        window.ShowDialog(this);
+        _vm.ShowTab(CenterTabKind.Settings);
     }
 
     private void StatusText(string message) => _vm.SetExternalStatus(message);
@@ -144,7 +156,7 @@ public partial class MainWindow : Window
         // Ctrl+Shift+S — статистика
         if (e.Key == Key.S && e.KeyModifiers.HasFlag(KeyModifiers.Control) && e.KeyModifiers.HasFlag(KeyModifiers.Shift))
         {
-            new ListeningStatsWindow(_stats) { DataContext = DataContext }.ShowDialog(this);
+            ShowStatsTab();
             e.Handled = true;
             return;
         }
