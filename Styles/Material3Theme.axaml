@@ -336,7 +336,6 @@
     <Setter Property="Transitions">
       <Transitions>
         <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.18" Easing="CubicEaseOut"/>
-        <BoxShadowTransition Property="BoxShadow" Duration="0:0:0.18"/>
       </Transitions>
     </Setter>
   </Style>
