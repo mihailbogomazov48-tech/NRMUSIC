@@ -42,6 +42,19 @@ public sealed partial class MainViewModel : ObservableObject
         set { if (Set(ref _trackSortMode, value)) Refresh(); }
     }
 
+    // Версия и пометка бета-сборки внизу левой панели
+    public string AppVersionText
+    {
+        get
+        {
+            var version = System.Reflection.Assembly.GetExecutingAssembly()
+                .GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false)
+                .OfType<System.Reflection.AssemblyInformationalVersionAttribute>()
+                .FirstOrDefault()?.InformationalVersion ?? "dev";
+            return $"Версия {version} · бета-сборка для тестирования";
+        }
+    }
+
     // Вкладки центральной панели: Треки / Очередь / Недавние
     private CenterTabKind _centerTab = CenterTabKind.Tracks;
     public CenterTabKind CenterTab
